@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Manage Mentors | Mentor Management</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="mentors.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <h1>👨‍🏫 Manage Mentors</h1>
+    <div class="top-right">
+      <a href="dashboard.html" class="nav-link">Dashboard</a>
+      <a href="../mentor-module/login.html" class="logout">Logout</a>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- Controls -->
+  <section class="card">
+    <div class="controls-row">
+      <div class="left-controls">
+        <button id="openAddBtn" class="action-btn">+ Add Mentor</button>
+        <label class="file-upload">
+          Import CSV
+          <input id="csvImport" type="file" accept=".csv" />
+        </label>
+        <button id="exportCsvBtn" class="action-btn">Export CSV</button>
+        <button id="exportJsonBtn" class="action-btn">Export JSON</button>
+        <button id="bulkDeleteBtn" class="danger-btn" disabled>Delete Selected</button>
+      </div>
+
+      <div class="right-controls">
+        <input id="searchInput" class="search" type="search" placeholder="Search mentors..." aria-label="Search mentors">
+        <select id="deptFilter">
+          <option value="">All departments</option>
+          <option value="Computer Science">Computer Science</option>
+          <option value="Engineering">Engineering</option>
+          <option value="Mathematics">Mathematics</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <!-- Form & table area -->
+  <section class="card grid-two">
+    <!-- Add/Edit is modal — kept empty here; modal is at bottom -->
+    <div class="table-area">
+      <h2>Mentor List</h2>
+
+      <div class="table-wrapper">
+        <table class="data-table" id="mentorsTable" aria-describedby="tableDesc">
+          <caption id="tableDesc" class="sr-only">List of mentors with actions</caption>
+          <thead>
+            <tr>
+              <th><input type="checkbox" id="selectAll" aria-label="Select all mentors"></th>
+              <th data-sort="name" class="sortable">Name ▾</th>
+              <th data-sort="email" class="sortable">Email</th>
+              <th data-sort="phone" class="sortable">Phone</th>
+              <th data-sort="department" class="sortable">Department</th>
+              <th data-sort="experience" class="sortable">Experience</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="mentorsTbody">
+            <!-- rendered by JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pager-row">
+        <div class="pager-info" id="pagerInfo">Showing 0 mentors</div>
+        <div class="pager-controls">
+          <label>Rows:
+            <select id="pageSize">
+              <option>5</option>
+              <option selected>10</option>
+              <option>25</option>
+            </select>
+          </label>
+          <button id="prevPage" class="action-btn" disabled>&lt; Prev</button>
+          <button id="nextPage" class="action-btn" disabled>Next &gt;</button>
+        </div>
+      </div>
+    </div>
+
+    <aside class="help-area">
+      <h3>Quick Help</h3>
+      <ul>
+        <li>Click <strong>+ Add Mentor</strong> to add one.</li>
+        <li>Default password for new mentors: <code>mentor123</code></li>
+        <li>Use search and filters to find mentors quickly.</li>
+      </ul>
+      <hr />
+      <!-- Credentials Display Box -->
+      <div id="mentorCredBox" style="display:none; padding:14px; background:#e8f5e9; border:2px solid #43a047; border-radius:10px; margin-top:10px;">
+        <h4 style="margin:0 0 6px 0; color:#2e7d32;">✅ Mentor Created</h4>
+        <table style="width:100%;border-collapse:collapse;">
+          <tr><td style="padding:3px 8px;font-weight:bold;">Email:</td><td id="mentorCredEmail" style="padding:3px 8px;font-family:monospace;"></td></tr>
+          <tr><td style="padding:3px 8px;font-weight:bold;">Password:</td><td id="mentorCredPwd" style="padding:3px 8px;font-family:monospace;color:#d32f2f;">mentor123</td></tr>
+        </table>
+      </div>
+    </aside>
+  </section>
+
+</main>
+
+<footer class="footer">
+  © <span id="year">2026</span> Mentor Management System — Admin
+</footer>
+
+<!-- Modal: Add / Edit Mentor -->
+<div id="modal" class="modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-panel" role="document">
+    <header class="modal-header">
+      <h3 id="modalTitle">Add Mentor</h3>
+      <button id="closeModal" class="icon-btn" aria-label="Close dialog">✕</button>
+    </header>
+
+    <form id="mentorForm" class="modal-form" novalidate>
+      <input type="hidden" id="mentorId" />
+
+      <label class="field">
+        <span>Full Name <span class="required">*</span></span>
+        <input id="name" name="name" type="text" minlength="3" required autocomplete="name" />
+        <div class="error" id="errName" aria-live="polite"></div>
+      </label>
+
+      <label class="field">
+        <span>Email <span class="required">*</span></span>
+        <input id="email" name="email" type="email" required autocomplete="email" />
+        <div class="error" id="errEmail" aria-live="polite"></div>
+      </label>
+
+      <label class="field">
+        <span>Phone</span>
+        <input id="phone" name="phone" type="tel" placeholder="+91 9876543210" />
+        <div class="error" id="errPhone" aria-live="polite"></div>
+      </label>
+
+      <label class="field">
+        <span>Department</span>
+        <input id="department" name="department" type="text" />
+      </label>
+
+      <label class="field">
+        <span>Experience (years)</span>
+        <input id="experience" name="experience" type="number" min="0" max="60" />
+      </label>
+
+      <div class="modal-actions">
+        <button type="submit" class="primary-btn">Save</button>
+        <button type="button" id="cancelBtn" class="action-btn">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script type="module">
+import { apiGet, apiPost } from '../js/api.js';
+
+// Auth guard
+try { await apiGet("/auth/me"); } catch(e) { window.location.href = "../login.html"; }
+
+const STORAGE_KEY = 'mms_mentors_v1';
+const DEFAULT_PAGE_SIZE = 10;
+
+function byId(id){ return document.getElementById(id); }
+function qs(sel, root=document){ return root.querySelector(sel); }
+function qsa(sel, root=document){ return Array.from(root.querySelectorAll(sel)); }
+function emailValid(e){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e); }
+function escapeHtml(s=''){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
+
+let mentors = [];
+let filtered = [];
+let sortKey = 'name';
+let sortDir = 1;
+let page = 1;
+let pageSize = DEFAULT_PAGE_SIZE;
+let selected = new Set();
+
+const tbody = byId('mentorsTbody');
+const searchInput = byId('searchInput');
+const deptFilter = byId('deptFilter');
+const pageSizeSel = byId('pageSize');
+const prevPageBtn = byId('prevPage');
+const nextPageBtn = byId('nextPage');
+const pagerInfo = byId('pagerInfo');
+const selectAll = byId('selectAll');
+const bulkDeleteBtn = byId('bulkDeleteBtn');
+
+const modal = byId('modal');
+const openAddBtn = byId('openAddBtn');
+const closeModalBtn = byId('closeModal');
+const cancelBtn = byId('cancelBtn');
+const csvImport = byId('csvImport');
+const exportCsvBtn = byId('exportCsvBtn');
+const mentorForm = byId('mentorForm');
+const mentorIdInput = byId('mentorId');
+const nameInput = byId('name');
+const emailInput = byId('email');
+const phoneInput = byId('phone');
+const deptInput = byId('department');
+const expInput = byId('experience');
+
+async function loadMentors(){
+  try {
+    mentors = await apiGet("/admin/mentors");
+    // normalize: ensure ids exist
+    mentors = mentors.map(m => ({ ...m, id: m.id || 'm_'+Math.random().toString(36).slice(2) }));
+    renderTable();
+  } catch(e){
+    console.error("Failed to load mentors:", e);
+  }
+}
+
+function applyFiltersAndSort(){
+  const q = (searchInput.value || '').trim().toLowerCase();
+  const dept = (deptFilter.value || '').trim().toLowerCase();
+  filtered = mentors.filter(m=>{
+    const hay = (m.name + ' ' + (m.email||'') + ' ' + (m.department||'')).toLowerCase();
+    if(q && hay.indexOf(q) === -1) return false;
+    if(dept && (m.department || '').toLowerCase() !== dept) return false;
+    return true;
+  });
+  filtered.sort((a,b)=>{
+    const A = (a[sortKey] || '').toString().toLowerCase();
+    const B = (b[sortKey] || '').toString().toLowerCase();
+    if(A < B) return -1 * sortDir;
+    if(A > B) return 1 * sortDir;
+    return 0;
+  });
+}
+
+function renderTable(){
+  applyFiltersAndSort();
+  const total = filtered.length;
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  if(page > pages) page = pages;
+  const start = (page - 1) * pageSize;
+  const end = start + pageSize;
+  const pageItems = filtered.slice(start, end);
+
+  tbody.innerHTML = pageItems.map(m => `
+    <tr data-id="${m.id}">
+      <td><input class="row-select" type="checkbox" data-id="${m.id}" ${selected.has(m.id) ? 'checked' : ''}></td>
+      <td>${escapeHtml(m.name||'—')}</td>
+      <td>${escapeHtml(m.email||'—')}</td>
+      <td>—</td>
+      <td>${escapeHtml(m.department||'—')}</td>
+      <td>—</td>
+      <td class="actions-col">
+        <button class="action-btn edit-btn" data-id="${m.id}">Edit</button>
+      </td>
+    </tr>
+  `).join('') || `<tr><td colspan="7" class="muted">No mentors found</td></tr>`;
+
+  pagerInfo.textContent = `Showing ${total>0?start+1:0}–${Math.min(total, end)} of ${total} mentors`;
+  prevPageBtn.disabled = page <= 1;
+  nextPageBtn.disabled = page >= pages;
+}
+
+function openModal(mode='add', data=null){
+  modal.setAttribute('aria-hidden', 'false');
+  modal.classList.add('open');
+  if(mode === 'add'){
+    byId('modalTitle').textContent = 'Add Mentor';
+    mentorIdInput.value = '';
+    mentorForm.reset();
+    nameInput.focus();
+  }
+}
+function closeModal(){
+  modal.setAttribute('aria-hidden', 'true');
+  modal.classList.remove('open');
+  mentorForm.reset();
+}
+
+// Wire events
+openAddBtn.addEventListener('click', ()=> openModal('add'));
+closeModalBtn.addEventListener('click', closeModal);
+cancelBtn.addEventListener('click', closeModal);
+window.addEventListener('keydown', (e)=>{ if(e.key === 'Escape' && modal.classList.contains('open')) closeModal(); });
+
+mentorForm.addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const name = nameInput.value.trim();
+  const email = emailInput.value.trim();
+  const department = deptInput.value.trim();
+
+  if(name.length < 3){ alert('Name must be at least 3 characters'); return; }
+  if(!emailValid(email)){ alert('Enter a valid email'); return; }
+
+  try {
+    const result = await apiPost("/admin/add-mentor", { name, email, department });
+    const tempPwd = result.temporary_password || '(see admin)';
+
+    // Show credentials box
+    document.getElementById('mentorCredEmail').textContent = email;
+    document.getElementById('mentorCredPwd').textContent = tempPwd;
+    document.getElementById('mentorCredBox').style.display = 'block';
+
+    alert(
+      `✅ ${result.message || 'Mentor added successfully'}\n\n` +
+      `Login Credentials:\n` +
+      `Email: ${email}\n` +
+      `Password: ${tempPwd}\n\n` +
+      `Share these credentials with the mentor.`
+    );
+    closeModal();
+    await loadMentors();
+  } catch(err){
+    alert(err.message || "Error adding mentor");
+  }
+});
+
+searchInput.addEventListener('input', () => { page = 1; renderTable(); });
+deptFilter.addEventListener('change', ()=> { page = 1; renderTable(); });
+pageSizeSel.addEventListener('change', (e)=>{ pageSize = Number(e.target.value || DEFAULT_PAGE_SIZE); page = 1; renderTable(); });
+prevPageBtn.addEventListener('click', ()=>{ if(page>1){ page--; renderTable(); }});
+nextPageBtn.addEventListener('click', ()=>{ page++; renderTable(); });
+
+// CSV Import — uses dedicated bulk endpoint
+csvImport.addEventListener('change', async (e) => {
+  const file = e.target.files && e.target.files[0];
+  if(!file) return;
+
+  const formData = new FormData();
+  formData.append('file', file);
+
+  try {
+    const data = await apiPost('/admin/add-mentors-csv', formData);
+    let msg = data.message + '\n';
+    if(data.errors && data.errors.length > 0){
+      msg += '\nErrors/Skipped:\n' + data.errors.join('\n');
+    }
+    alert(msg);
+    await loadMentors();
+  } catch(err){
+    alert('Failed to import CSV: ' + (err.data?.detail || err.message));
+  } finally {
+    csvImport.value = '';
+  }
+});
+
+// CSV Export
+exportCsvBtn.addEventListener('click', () => {
+  if(mentors.length === 0){ alert('No mentors to export'); return; }
+  const csvEscape = s => `"${String(s||'').replace(/"/g,'""')}"`;
+  const lines = [['name','email','department'].join(',')].concat(mentors.map(m => [csvEscape(m.name), csvEscape(m.email), csvEscape(m.department)].join(',')));
+  
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'mentors.csv'; document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 300);
+});
+
+
+qsa('th.sortable').forEach(th=>{
+  th.addEventListener('click', ()=>{
+    const key = th.dataset.sort;
+    if(sortKey === key) sortDir = -sortDir; else { sortKey = key; sortDir = 1; }
+    renderTable();
+  });
+});
+
+// Logout
+document.querySelector('.logout')?.addEventListener('click', async (e) => {
+  e.preventDefault();
+  try {
+    await apiPost('/auth/logout');
+  } catch(e){}
+  window.location.href = "../login.html";
+});
+
+byId('year').textContent = new Date().getFullYear();
+await loadMentors();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Projects | Mentor Module</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="projects.css" />
+</head>
+<body>
+  <header class="topbar" role="banner">
+    <div class="topbar-inner">
+      <h1>📂 Project Submissions</h1>
+      <div class="header-actions">
+        <a class="back-link" href="dashboard.html">← Dashboard</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" role="main">
+    <!-- Controls -->
+    <section class="card" aria-labelledby="controls-heading">
+      <h2 id="controls-heading">Search & Filters</h2>
+
+      <div class="controls-grid">
+        <input id="searchInput" type="search" placeholder="Search by student name, id, or project title" aria-label="Search projects" />
+
+        <select id="filterStatus" aria-label="Filter by status">
+          <option value="all">All statuses</option>
+          <option value="submitted">Submitted</option>
+          <option value="pending">Pending</option>
+          <option value="evaluated">Evaluated</option>
+        </select>
+
+        <select id="filterClass" aria-label="Filter by class/section">
+          <option value="all">All sections</option>
+          <option value="CSE-A">CSE-A</option>
+          <option value="CSE-B">CSE-B</option>
+        </select>
+
+        <div class="control-actions">
+          <button id="applyBtn" class="btn primary">Apply</button>
+          <button id="resetBtn" class="btn ghost">Reset</button>
+          <button id="exportBtn" class="btn">Export CSV</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Summary -->
+    <section class="summary-grid" aria-label="projects summary">
+      <div class="card">
+        <h3>Total Submissions</h3>
+        <p class="big" id="totalProjects">12</p>
+      </div>
+      <div class="card">
+        <h3>Pending Evaluation</h3>
+        <p class="big warning" id="pendingCount">5</p>
+      </div>
+      <div class="card">
+        <h3>Evaluated</h3>
+        <p class="big success" id="evaluatedCount">7</p>
+      </div>
+    </section>
+
+    <!-- Project Table -->
+    <section class="card" aria-labelledby="projects-heading">
+      <h2 id="projects-heading">Submission List</h2>
+
+      <div class="table-wrap" aria-live="polite">
+        <table id="projectsTable" class="projects-table">
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Student</th>
+              <th scope="col">Section</th>
+              <th scope="col">Project Title</th>
+              <th scope="col">File</th>
+              <th scope="col">Submitted On</th>
+              <th scope="col">Marks</th>
+              <th scope="col">Status</th>
+              <th scope="col">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Example rows; replace with server data -->
+            <tr data-status="submitted" data-section="CSE-A">
+              <td>PRJ001</td>
+              <td>Rahul Kumar (STU101)</td>
+              <td>CSE-A</td>
+              <td>Mentor Management System</td>
+              <td><a href="#" class="file-link" data-filename="mentor-management.zip">mentor-management.zip</a></td>
+              <td>2026-02-02</td>
+              <td class="marks-cell">—</td>
+              <td class="status-cell"><span class="badge pending">Submitted</span></td>
+              <td><button class="btn eval" data-id="PRJ001">Evaluate</button></td>
+            </tr>
+
+            <tr data-status="evaluated" data-section="CSE-A">
+              <td>PRJ002</td>
+              <td>Ananya Sharma (STU102)</td>
+              <td>CSE-A</td>
+              <td>Smart Irrigation</td>
+              <td><a href="#" class="file-link" data-filename="smart-irrigation.pdf">smart-irrigation.pdf</a></td>
+              <td>2026-02-01</td>
+              <td class="marks-cell">85</td>
+              <td class="status-cell"><span class="badge pass">Evaluated</span></td>
+              <td><button class="btn eval" data-id="PRJ002">Re-evaluate</button></td>
+            </tr>
+
+            <tr data-status="pending" data-section="CSE-B">
+              <td>PRJ003</td>
+              <td>Vikram Singh (STU103)</td>
+              <td>CSE-B</td>
+              <td>IoT Smart Home</td>
+              <td><a href="#" class="file-link" data-filename="iot-smart-home.zip">iot-smart-home.zip</a></td>
+              <td>—</td>
+              <td class="marks-cell">—</td>
+              <td class="status-cell"><span class="badge neutral">Pending</span></td>
+              <td><button class="btn eval" data-id="PRJ003">Evaluate</button></td>
+            </tr>
+
+            <!-- add more rows here -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer" role="contentinfo">
+    <div class="container"><small>© 2026 Mentor Management System</small></div>
+  </footer>
+
+  <!-- Evaluation Modal (hidden by default) -->
+  <div id="evalModal" class="modal" aria-hidden="true" role="dialog" aria-labelledby="evalTitle">
+    <div class="modal-panel" role="document">
+      <header class="modal-header">
+        <h3 id="evalTitle">Evaluate Project</h3>
+        <button id="closeModal" class="modal-close" aria-label="Close">✕</button>
+      </header>
+
+      <form id="evalForm" class="modal-body">
+        <input type="hidden" id="projectId" />
+        <div class="form-row">
+          <label>Student / Project</label>
+          <div id="projectInfo" class="muted"></div>
+        </div>
+
+        <div class="form-row">
+          <label for="marksInput">Marks (out of 100)</label>
+          <input id="marksInput" type="number" min="0" max="100" required />
+        </div>
+
+        <div class="form-row">
+          <label for="feedbackInput">Mentor Feedback</label>
+          <textarea id="feedbackInput" rows="4" placeholder="Enter constructive feedback..."></textarea>
+        </div>
+
+        <div class="form-row file-upload">
+          <label for="uploadFile">Attach evaluation file (optional)</label>
+          <input id="uploadFile" type="file" />
+          <div id="filePreview" class="muted small"></div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="submit" class="btn primary">Save Evaluation</button>
+          <button type="button" id="cancelEval" class="btn ghost">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+<script type="module">
+import { apiGet, apiPut } from '../js/api.js';
+
+(async function(){
+  const qs = id => document.getElementById(id);
+  const projectsTable = document.getElementById('projectsTable');
+  const tbody = projectsTable.tBodies[0];
+  const searchInput = qs('searchInput');
+  const filterStatus = qs('filterStatus');
+  const filterClass = qs('filterClass');
+  const applyBtn = qs('applyBtn');
+  const resetBtn = qs('resetBtn');
+  const exportBtn = qs('exportBtn');
+
+  // Summary elements
+  const totalProjectsEl = qs('totalProjects');
+  const pendingCountEl = qs('pendingCount');
+  const evaluatedCountEl = qs('evaluatedCount');
+
+  // Modal elements
+  const evalModal = qs('evalModal');
+  const closeModalBtn = qs('closeModal');
+  const evalForm = qs('evalForm');
+  const projectIdInput = qs('projectId');
+  const projectInfo = qs('projectInfo');
+  const marksInput = qs('marksInput');
+  const feedbackInput = qs('feedbackInput');
+  const uploadFile = qs('uploadFile');
+  const filePreview = qs('filePreview');
+  const cancelEval = qs('cancelEval');
+    
+  let allProjects = [];
+
+  // Auth check
+  try {
+    const me = await apiGet("/auth/me");
+    if(me.role !== "mentor") throw new Error("Not a mentor");
+  } catch(e) {
+    window.location.href = "../login.html";
+    return;
+  }
+  
+  async function loadProjects() {
+    try {
+      allProjects = await apiGet("/project/mentor");
+      renderProjects();
+    } catch (e) {
+      console.error("Failed to load projects", e);
+      tbody.innerHTML = '<tr><td colspan="9" class="muted">Failed to load projects</td></tr>';
+    }
+  }
+
+  function renderProjects() {
+    if (allProjects.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="9" class="muted">No projects found</td></tr>';
+      computeSummary();
+      return;
+    }
+    
+    tbody.innerHTML = allProjects.map(p => {
+        const badgeClass = p.status === 'Evaluated' ? 'pass' : (p.status === 'Submitted' ? 'pending' : 'neutral');
+        const marksText = p.marks != null ? p.marks : '—';
+        return `
+            <tr data-status="${p.status.toLowerCase()}" data-section="${p.section || ''}">
+              <td>PRJ${p.id}</td>
+              <td>${p.student_name} (${p.student_roll})</td>
+              <td>${p.section || '—'}</td>
+              <td>${p.title}</td>
+              <td><a href="#" class="file-link">${p.file_url || 'link'}</a></td>
+              <td>${p.submitted_on || '—'}</td>
+              <td class="marks-cell">${marksText}</td>
+              <td class="status-cell"><span class="badge ${badgeClass}">${p.status}</span></td>
+              <td><button class="btn eval" data-id="${p.id}">${p.status === 'Evaluated' ? 'Re-evaluate' : 'Evaluate'}</button></td>
+            </tr>
+        `;
+    }).join("");
+    
+    applyFilter();
+  }
+
+  // compute and render summary counts
+  function computeSummary(){
+    const rows = Array.from(tbody.rows);
+    const total = rows.length;
+    let pending = 0;
+    let evaluated = 0;
+    rows.forEach(r => {
+        if (!r.dataset.status) return;
+        if (r.dataset.status === 'submitted' || r.dataset.status === 'pending') pending++;
+        if (r.dataset.status === 'evaluated') evaluated++;
+    });
+    totalProjectsEl.textContent = total;
+    pendingCountEl.textContent = pending;
+    evaluatedCountEl.textContent = evaluated;
+  }
+
+  // search & filter rows
+  function applyFilter(){
+    const q = searchInput.value.trim().toLowerCase();
+    const status = filterStatus.value;
+    const cls = filterClass.value;
+    Array.from(tbody.rows).forEach(row => {
+      if (!row.dataset.status) return;
+      const text = row.textContent.toLowerCase();
+      const matchesSearch = q === '' || text.includes(q);
+      const matchesStatus = status === 'all' || row.dataset.status === status;
+      const matchesClass = cls === 'all' || row.dataset.section === cls;
+      row.style.display = (matchesSearch && matchesStatus && matchesClass) ? '' : 'none';
+    });
+    computeSummary();
+  }
+
+  function resetFilter(){
+    searchInput.value = '';
+    filterStatus.value = 'all';
+    filterClass.value = 'all';
+    Array.from(tbody.rows).forEach(r => r.style.display = '');
+    computeSummary();
+  }
+
+  // CSV export of visible rows
+  function exportCSV(){
+    const headers = Array.from(projectsTable.tHead.rows[0].cells).map(h=>h.textContent.trim());
+    const rows = Array.from(tbody.rows).filter(r => r.style.display !== 'none' && r.dataset.status);
+    if(rows.length === 0){ alert('No rows to export'); return; }
+    const csv = [headers.join(',')];
+    rows.forEach(r=>{
+      const cols = Array.from(r.cells).map(c => '"' + c.textContent.trim().replace(/"/g,'""') + '"');
+      csv.push(cols.join(','));
+    });
+    const blob = new Blob([csv.join('\r\n')], {type: 'text/csv;charset=utf-8;'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'projects.csv'; document.body.appendChild(a); a.click();
+    setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 1500);
+  }
+
+  // open modal with row info
+  function openEvalModal(row){
+    const idStr = row.cells[0].textContent.trim();
+    const realId = idStr.replace('PRJ', '');
+    const student = row.cells[1].textContent.trim();
+    const title = row.cells[3].textContent.trim();
+    projectIdInput.value = realId;
+    projectInfo.textContent = student + ' — ' + title;
+    marksInput.value = row.querySelector('.marks-cell').textContent.trim() === '—' ? '' : row.querySelector('.marks-cell').textContent.trim();
+    feedbackInput.value = ''; filePreview.textContent = '';
+    uploadFile.value = null;
+    evalModal.style.display = 'flex';
+    evalModal.setAttribute('aria-hidden','false');
+    marksInput.focus();
+  }
+  function closeModal(){
+    evalModal.style.display = 'none';
+    evalModal.setAttribute('aria-hidden','true');
+    projectIdInput.value = '';
+  }
+
+  // save evaluation
+  evalForm.addEventListener('submit', async function(e){
+    e.preventDefault();
+    const id = projectIdInput.value;
+    const marks = parseInt(marksInput.value.trim(), 10);
+    const feedback = feedbackInput.value.trim();
+    try {
+        await apiPut(`/project/evaluate/${id}`, {marks: marks, feedback: feedback});
+        
+        // update status / badge locally or reload
+        await loadProjects();
+        closeModal();
+        
+        // show tiny confirmation
+        const tmp = document.createElement('div'); tmp.className = 'toast'; tmp.textContent = 'Evaluation saved'; document.body.appendChild(tmp);
+        setTimeout(()=>tmp.classList.add('visible'), 10);
+        setTimeout(()=>{ tmp.classList.remove('visible'); setTimeout(()=>tmp.remove(), 300); }, 2000);
+    } catch(err) {
+        alert(err.message || 'Error saving evaluation');
+    }
+  });
+
+  // evaluate button bindings (delegation)
+  tbody.addEventListener('click', function(e){
+    const btn = e.target.closest('.eval');
+    if(!btn) return;
+    const row = btn.closest('tr');
+    openEvalModal(row);
+  });
+
+  // modal close bindings
+  closeModalBtn.addEventListener('click', closeModal);
+  cancelEval.addEventListener('click', closeModal);
+  evalModal.addEventListener('click', function(e){
+    if(e.target === evalModal) closeModal();
+  });
+  window.addEventListener('keydown', function(e){ if(e.key === 'Escape' && evalModal.style.display === 'flex') closeModal(); });
+
+  // file preview
+  uploadFile.addEventListener('change', function(){
+    const f = uploadFile.files[0];
+    if(!f){ filePreview.textContent = ''; return; }
+    filePreview.textContent = f.name + ' — ' + Math.round(f.size/1024) + ' KB';
+  });
+
+  // actions
+  applyBtn.addEventListener('click', applyFilter);
+  resetBtn.addEventListener('click', resetFilter);
+  exportBtn.addEventListener('click', exportCSV);
+
+  // search on enter
+  searchInput.addEventListener('keydown', function(e){ if(e.key === 'Enter') { applyFilter(); } });
+
+  // initial load
+  await loadProjects();
+
+})();
+</script>
+
+</body>
+</html>
+

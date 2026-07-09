@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Project | Mentor Management System</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="project.css">
+</head>
+<body>
+
+<header class="topbar">
+    <div class="topbar-inner">
+        <h2>📂 Project Management</h2>
+        <a href="dashboard.html" class="back-link">← Back to Dashboard</a>
+    </div>
+</header>
+
+<main class="container">
+
+    <!-- Submit Project -->
+    <section class="card">
+        <h3>Submit New Project</h3>
+
+        <form class="project-form">
+            <div class="form-group">
+                <label>Project Title</label>
+                <input type="text" placeholder="Enter project title" required>
+            </div>
+
+            <div class="form-group">
+                <label>Project Description</label>
+                <textarea rows="4" placeholder="Brief project description"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Upload File</label>
+                <input type="file" required>
+            </div>
+
+            <button type="submit" class="btn">Submit Project</button>
+        </form>
+    </section>
+
+    <!-- Current Project Status -->
+    <section class="card">
+        <h3>Current Project Status</h3>
+
+        <div class="status-box">
+            <p><strong>Project:</strong> Mentor Management System</p>
+            <p><strong>Status:</strong> <span class="tag pending">Under Evaluation</span></p>
+            <p><strong>Marks:</strong> Not Yet Released</p>
+            <p><strong>Mentor Feedback:</strong> Pending</p>
+        </div>
+    </section>
+
+    <!-- Previous Projects -->
+    <section class="card">
+        <h3>Previous Project Submissions</h3>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Project Title</th>
+                    <th>Submitted On</th>
+                    <th>Marks</th>
+                    <th>Feedback</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Science Fair Model</td>
+                    <td>10 Jan 2026</td>
+                    <td>90 / 100</td>
+                    <td>Excellent work</td>
+                </tr>
+                <tr>
+                    <td>Mini DBMS Project</td>
+                    <td>05 Dec 2025</td>
+                    <td>85 / 100</td>
+                    <td>Improve documentation</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+</main>
+
+<footer class="footer">
+    © 2026 Mentor Management System
+</footer>
+
+</body>
+</html>
+

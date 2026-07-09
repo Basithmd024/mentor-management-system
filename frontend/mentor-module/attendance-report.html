@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Attendance Report | Mentor Module</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="attendance-report.css" />
+</head>
+<body>
+  <header class="topbar" role="banner">
+    <div class="topbar-inner">
+      <h1>📊 Attendance Report</h1>
+      <div class="header-actions">
+        <a class="back-link" href="attendance.html">← Back</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" role="main">
+
+    <!-- Filters + Controls -->
+    <section class="card" aria-labelledby="filter-heading">
+      <h2 id="filter-heading">Filter Report</h2>
+
+      <form id="filterForm" class="filter-grid" aria-label="Filter attendance report">
+        <label>
+          Class / Section
+          <select id="filterSection" name="section">
+            <option value="all">All</option>
+            <option value="CSE-A">CSE - A</option>
+            <option value="CSE-B">CSE - B</option>
+          </select>
+        </label>
+
+        <label>
+          Subject
+          <select id="filterSubject" name="subject">
+            <option value="all">All</option>
+            <option value="DBMS">DBMS</option>
+            <option value="OS">Operating Systems</option>
+            <option value="CN">Computer Networks</option>
+          </select>
+        </label>
+
+        <label>
+          Month
+          <select id="filterMonth" name="month">
+            <option value="all">All</option>
+            <option>January</option>
+            <option>February</option>
+            <option>March</option>
+          </select>
+        </label>
+
+        <div class="control-row" aria-hidden="false">
+          <button type="button" id="applyFilter" class="btn primary">Apply</button>
+          <button type="button" id="resetFilter" class="btn ghost">Reset</button>
+          <button type="button" id="exportCsv" class="btn">Export CSV</button>
+          <button type="button" id="printReport" class="btn">Print</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Summary -->
+    <section class="summary-grid" aria-label="Attendance summary">
+      <div class="card">
+        <h3>Total Students</h3>
+        <p class="big" id="totalStudents">28</p>
+      </div>
+
+      <div class="card">
+        <h3>Average Attendance</h3>
+        <p class="big" id="avgAttendance">82%</p>
+      </div>
+
+      <div class="card">
+        <h3>Below 75%</h3>
+        <p class="big danger" id="belowCount">5</p>
+      </div>
+    </section>
+
+    <!-- Report Table -->
+    <section class="card" aria-labelledby="report-heading">
+      <h2 id="report-heading">Student-wise Attendance</h2>
+
+      <div class="table-wrap" role="region" aria-live="polite">
+        <table id="attendanceTable" class="report-table">
+          <thead>
+            <tr>
+              <th scope="col">Student ID</th>
+              <th scope="col">Name</th>
+              <th scope="col">Section</th>
+              <th scope="col">Present</th>
+              <th scope="col">Total</th>
+              <th scope="col">Percentage</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Example rows; backend should replace/populate -->
+            <tr>
+              <td>STU101</td>
+              <td>Rahul Kumar</td>
+              <td>CSE-A</td>
+              <td>42</td>
+              <td>48</td>
+              <td>87%</td>
+              <td><span class="badge ok">OK</span></td>
+            </tr>
+            <tr>
+              <td>STU102</td>
+              <td>Ananya Sharma</td>
+              <td>CSE-A</td>
+              <td>34</td>
+              <td>48</td>
+              <td>70%</td>
+              <td><span class="badge warning">Low</span></td>
+            </tr>
+            <tr>
+              <td>STU103</td>
+              <td>Vikram Singh</td>
+              <td>CSE-B</td>
+              <td>45</td>
+              <td>48</td>
+              <td>94%</td>
+              <td><span class="badge ok">OK</span></td>
+            </tr>
+            <tr>
+              <td>STU104</td>
+              <td>Sneha Patel</td>
+              <td>CSE-B</td>
+              <td>36</td>
+              <td>48</td>
+              <td>75%</td>
+              <td><span class="badge ok">OK</span></td>
+            </tr>
+            <tr>
+              <td>STU105</td>
+              <td>Arjun Das</td>
+              <td>CSE-A</td>
+              <td>30</td>
+              <td>48</td>
+              <td>62%</td>
+              <td><span class="badge warning">Low</span></td>
+            </tr>
+            <!-- add more rows as needed -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer" role="contentinfo">
+    <div class="container">
+      <small>© 2026 Mentor Management System</small>
+    </div>
+  </footer>
+
+  <!-- Small, dependency-free script to handle filtering/export/print -->
+  <script>
+    (function () {
+      // helpers
+      function qs(id){ return document.getElementById(id); }
+      function parsePercent(text){ return Number(String(text).replace('%','')) || 0; }
+
+      const table = qs('attendanceTable');
+      const tbody = table.querySelector('tbody');
+      const applyBtn = qs('applyFilter');
+      const resetBtn = qs('resetFilter');
+      const exportBtn = qs('exportCsv');
+      const printBtn = qs('printReport');
+
+      const filterSection = qs('filterSection');
+      const filterSubject = qs('filterSubject');
+      const filterMonth = qs('filterMonth');
+
+      // compute summary from visible rows
+      function computeSummary() {
+        const rows = Array.from(tbody.querySelectorAll('tr')).filter(r => r.style.display !== 'none');
+        const totalStudents = rows.length;
+        let sumPercent = 0;
+        let below = 0;
+        rows.forEach(r => {
+          const pctText = r.cells[5]?.textContent?.trim() || '0%';
+          const pct = parsePercent(pctText);
+          sumPercent += pct;
+          if (pct < 75) below++;
+          // add class for visual low highlight
+          if (pct < 75) r.classList.add('low-attendance'); else r.classList.remove('low-attendance');
+        });
+        const avg = totalStudents ? Math.round(sumPercent / totalStudents) : 0;
+        qs('totalStudents').textContent = totalStudents;
+        qs('avgAttendance').textContent = avg + '%';
+        qs('belowCount').textContent = below;
+      }
+
+      // Simple filter (client-side). In production replace with server query.
+      function applyFilter() {
+        const s = filterSection.value;
+        const subj = filterSubject.value; // unused in sample rows but in real data used
+        const month = filterMonth.value;  // unused in sample rows but reserved
+        Array.from(tbody.rows).forEach(row => {
+          const rowSection = row.cells[2].textContent.trim();
+          // subject/month should be checked if present in data attributes; demo uses section only
+          const matchSection = (s === 'all') || (rowSection === s);
+          row.style.display = matchSection ? '' : 'none';
+        });
+        computeSummary();
+      }
+
+      // Reset
+      function resetFilter() {
+        filterSection.value = 'all';
+        filterSubject.value = 'all';
+        filterMonth.value = 'all';
+        Array.from(tbody.rows).forEach(r => r.style.display = '');
+        computeSummary();
+      }
+
+      // Export visible table to CSV
+      function exportTableToCSV(filename='attendance.csv') {
+        const rows = Array.from(tbody.querySelectorAll('tr')).filter(r => r.style.display !== 'none');
+        if(rows.length === 0){ alert('No rows to export.'); return; }
+        const csv = [];
+        // headers
+        const headers = Array.from(table.tHead.rows[0].cells).map(h => '"' + h.textContent.trim() + '"');
+        csv.push(headers.join(','));
+        rows.forEach(r => {
+          const cols = Array.from(r.cells).map(c => '"' + c.textContent.trim().replace(/"/g,'""') + '"');
+          csv.push(cols.join(','));
+        });
+        const csvString = csv.join('\r\n');
+        const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 1000);
+      }
+
+      // Print friendly
+      function printReport() {
+        window.print();
+      }
+
+      // event bindings
+      applyBtn.addEventListener('click', applyFilter);
+      resetBtn.addEventListener('click', resetFilter);
+      exportBtn.addEventListener('click', ()=>exportTableToCSV('attendance-report.csv'));
+      printBtn.addEventListener('click', printReport);
+
+      // compute initial summary
+      computeSummary();
+
+      // accessibility: allow Enter key on selects to apply
+      [filterSection, filterSubject, filterMonth].forEach(el=>{
+        el.addEventListener('keydown', (e)=>{ if(e.key === 'Enter'){ applyFilter(); }});
+      });
+
+    })();
+  </script>
+</body>
+</html>
+

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Chat with Mentor | Mentor Management System</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="chat.css">
+</head>
+<body>
+
+<div id="notif-bar">🔔 Notifications are blocked. Click here to enable.</div>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <h1>💬 Chat with Mentor</h1>
+    <div class="right-links">
+      <span class="live-badge">Live</span>
+      <a href="dashboard.html">← Dashboard</a>
+    </div>
+  </div>
+</header>
+
+<div class="chat-container">
+  <section class="chat-panel">
+    <div class="chat-header" id="chatHeader">
+      <div class="mentor-avatar" id="mentorAvatar">M</div>
+      <div class="chat-header-info">
+        <div class="name" id="mentorName">Loading Mentor...</div>
+        <div class="sub" id="mentorDept"></div>
+      </div>
+    </div>
+
+    <div class="chat-msgs" id="chatArea">
+      <div class="empty-state">
+        <div class="icon">💬</div>
+        <p>Loading conversation...</p>
+      </div>
+    </div>
+
+    <div class="input-bar">
+      <form id="chatForm">
+        <input id="msgInput" type="text" placeholder="Type a message…" autocomplete="off" />
+        <button class="send-btn" type="submit" aria-label="Send">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+        </button>
+      </form>
+    </div>
+  </section>
+</div>
+
+<footer class="footer">© 2026 Mentor Management System</footer>
+
+<script type="module">
+import { apiGet, apiPost } from '../js/api.js';
+
+// ── Auth ──────────────────────────────────────────────────────────────
+let me = null, mentorUserId = null, lastCount = 0;
+
+try {
+  me = await apiGet('/auth/me');
+  if (me.role !== 'student') throw new Error('not student');
+} catch(e) {
+  if (e?.status === 401) {
+    window.location.href = '../login.html';
+  } else {
+    console.error('Auth check failed:', e);
+  }
+  throw e;
+}
+
+// ── Mentor info ───────────────────────────────────────────────────────
+try {
+  const md = await apiGet('/student/my-mentor');
+  mentorUserId = md.mentor_user_id;
+  if (md.mentor_name && md.mentor_name !== 'Not Assigned') {
+    document.getElementById('mentorName').textContent = md.mentor_name;
+    document.getElementById('mentorAvatar').textContent = md.mentor_name.charAt(0).toUpperCase();
+  }
+  if (md.department) {
+    document.getElementById('mentorDept').textContent = md.department;
+  }
+} catch(e) { console.error('mentor fetch failed', e); }
+
+// ── Push Notification setup ───────────────────────────────────────────
+const notifBar = document.getElementById('notif-bar');
+
+async function requestNotifPermission() {
+  if (!('Notification' in window)) return;
+  if (Notification.permission === 'default') {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') showNotifBar();
+  } else if (Notification.permission === 'denied') {
+    showNotifBar();
+  }
+}
+function showNotifBar() {
+  notifBar.style.display = 'block';
+  notifBar.onclick = () => { notifBar.style.display = 'none'; };
+}
+function pushNotification(title, body) {
+  if (Notification.permission !== 'granted') return;
+  if (document.visibilityState === 'visible') return;
+  const n = new Notification(title, { body, tag: 'mms-chat' });
+  n.onclick = () => { window.focus(); n.close(); };
+  setTimeout(() => n.close(), 6000);
+}
+
+await requestNotifPermission();
+
+// ── Render helpers ────────────────────────────────────────────────────
+const chatArea = document.getElementById('chatArea');
+function escH(s=''){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
+function timeFmt(ts){ return new Date(ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}); }
+function dateFmt(ts){ return new Date(ts).toLocaleDateString([],{month:'short',day:'numeric'}); }
+
+function renderMessages(msgs) {
+  if (!msgs.length) {
+    chatArea.innerHTML = `<div class="empty-state"><div class="icon">💬</div><p>No messages yet. Say hello!</p></div>`;
+    return;
+  }
+  let html = '', lastDate = '';
+  msgs.forEach(m => {
+    const mine = m.sender_id === me.id;
+    const d = dateFmt(m.timestamp);
+    if (d !== lastDate) {
+      html += `<div class="date-sep">${d}</div>`;
+      lastDate = d;
+    }
+    const initials = mine ? 'Me' : 'M';
+    html += `
+    <div class="msg-row ${mine ? 'mine' : 'theirs'}">
+      <div class="avatar ${mine ? 'student' : 'mentor'}">${initials}</div>
+      <div class="bubble">
+        <div>${escH(m.content)}</div>
+        <div class="time">${timeFmt(m.timestamp)}</div>
+      </div>
+    </div>`;
+  });
+  chatArea.innerHTML = html;
+  chatArea.scrollTop = chatArea.scrollHeight;
+}
+
+// ── Load chat + auto-refresh ──────────────────────────────────────────
+let prevMsgCount = 0;
+
+async function loadChat(silent = false) {
+  if (!mentorUserId) {
+    chatArea.innerHTML = `<div class="empty-state"><div class="icon">🔗</div><p>No mentor assigned yet.</p></div>`;
+    return;
+  }
+  try {
+    const msgs = await apiGet(`/chat/history/${mentorUserId}`);
+    if (msgs.length !== prevMsgCount) {
+      if (prevMsgCount > 0 && msgs.length > prevMsgCount) {
+        const latest = msgs[msgs.length - 1];
+        if (latest.sender_id !== me.id) {
+          pushNotification('New message from Mentor', latest.content.slice(0, 80));
+        }
+      }
+      prevMsgCount = msgs.length;
+      renderMessages(msgs);
+    }
+  } catch(e) {
+    if (!silent) chatArea.innerHTML = `<div class="empty-state"><div class="icon">⚠️</div><p>Error loading chat</p></div>`;
+    console.error('chat load error', e);
+  }
+}
+
+await loadChat();
+setInterval(() => loadChat(true), 5000);
+
+// ── Send ──────────────────────────────────────────────────────────────
+document.getElementById('chatForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const input = document.getElementById('msgInput');
+  const content = input.value.trim();
+  if (!content || !mentorUserId) return;
+  input.value = '';
+  try {
+    await apiPost('/chat/send', { receiver_id: mentorUserId, content });
+    await loadChat(true);
+  } catch(err) {
+    alert(err.message || 'Failed to send message');
+    input.value = content;
+  }
+});
+</script>
+
+</body>
+</html>

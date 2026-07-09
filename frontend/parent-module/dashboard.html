@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Parent Dashboard | Mentor Management</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="dashboard.css" />
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <h1>👪 Parent Dashboard</h1>
+      <div class="top-right">
+        <a href="chat.html">💬 Chat</a>
+        <a href="#" class="logout" id="logoutBtn">Logout</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" id="mainContent">
+    <div class="loading" id="loadingState">Loading student data...</div>
+  </main>
+
+  <footer class="footer">
+    © 2026 Mentor Management System — Parent Portal
+  </footer>
+
+  <script type="module">
+    import { apiGet, apiPost } from '../js/api.js';
+
+    // Verify authentication
+    async function checkAuth() {
+      try {
+        const me = await apiGet('/auth/me');
+        if (me.role !== 'parent') {
+          throw new Error('Unauthorized');
+        }
+        return me;
+      } catch (err) {
+        if (err?.status === 401) {
+          window.location.href = '../login.html';
+        } else {
+          console.error('Auth check failed:', err);
+          document.getElementById('loadingState').textContent = 'Unable to verify session. Check server/network and try again.';
+        }
+        return null;
+      }
+    }
+
+    // Load Dashboard Data
+    async function loadData(me) {
+      try {
+        const data = await apiGet('/parent/dashboard-data');
+        renderDashboard(data, me);
+      } catch (err) {
+        console.error(err);
+        document.getElementById('loadingState').textContent = 'Error loading dashboard. Please try again.';
+      }
+    }
+
+    function renderDashboard(data, me) {
+      const container = document.getElementById('mainContent');
+      
+      const st = data.student;
+      const att = data.attendance;
+      const mtr = data.mentor;
+      
+      let html = '';
+
+      // Welcome Banner
+      html += `
+        <section class="welcome-banner">
+          <h2>👪 Welcome, ${me.name}!</h2>
+          <p>Monitor your child's academic progress, attendance, and communicate with their mentor</p>
+        </section>
+      `;
+
+      // Summary Cards
+      html += `<section class="summary-grid">`;
+
+      // Student Profile Card
+      html += `
+        <article class="card">
+          <h3>🎓 Student Profile</h3>
+          <p><strong>${st.name}</strong></p>
+          <p style="font-size:0.88rem;color:#6b7280;margin-top:4px;">Roll: ${st.roll_no}</p>
+          <p style="font-size:0.88rem;color:#6b7280;">${st.branch} — ${st.year} Year, Sec ${st.section}</p>
+        </article>
+      `;
+
+      // Attendance Card
+      html += `
+        <article class="card">
+          <h3>📊 Attendance</h3>
+          <div class="big">${att.percentage}%</div>
+          <p style="font-size:0.85rem;color:#6b7280;margin-top:6px;">${att.present_classes} / ${att.total_classes} classes attended</p>
+        </article>
+      `;
+
+      // Mentor Card
+      if (mtr) {
+        html += `
+          <article class="card">
+            <h3>👨‍🏫 Mentor</h3>
+            <p><strong>${mtr.name}</strong></p>
+            <p style="font-size:0.88rem;color:#6b7280;margin-top:4px;">${mtr.department}</p>
+          </article>
+        `;
+      } else {
+        html += `
+          <article class="card">
+            <h3>👨‍🏫 Mentor</h3>
+            <p style="color:#c2410c;font-weight:600;">Not assigned yet</p>
+          </article>
+        `;
+      }
+
+      html += `</section>`;
+
+      // Mentor Chat Action Bar
+      if (mtr) {
+        html += `
+          <section class="mentor-action">
+            <div class="mentor-info">
+              <h3>💬 Chat with ${mtr.name}</h3>
+              <p>Discuss your child's progress directly with their mentor</p>
+            </div>
+            <a href="chat.html?mentorId=${mtr.user_id}" class="chat-btn">Open Chat →</a>
+          </section>
+        `;
+      } else {
+        html += `
+          <section class="mentor-action warning">
+            <div class="mentor-info">
+              <h3>⚠️ No Mentor Assigned</h3>
+              <p>Your child has not been assigned a mentor yet. Contact admin for assistance.</p>
+            </div>
+          </section>
+        `;
+      }
+
+      // Details Grid — Remarks + Marks
+      html += `<section class="details-grid">`;
+
+      // Remarks
+      html += `<article class="card"><h2>📝 Mentor Remarks</h2>`;
+      if (data.remarks && data.remarks.length > 0) {
+        data.remarks.forEach(rem => {
+          html += `
+            <div class="remark-item priority-${rem.priority}">
+              <div class="remark-header">
+                <span>${new Date(rem.date).toLocaleDateString()} · ${rem.mentor_name}</span>
+                <span style="text-transform:uppercase; font-size:0.72rem; background:#eef2ff; color:#1e3c72; padding:2px 8px; border-radius:8px;">${rem.type}</span>
+              </div>
+              <div class="remark-body">${rem.text}</div>
+            </div>
+          `;
+        });
+      } else {
+        html += `<p style="color:#6b7280;">No remarks available.</p>`;
+      }
+      html += `</article>`;
+
+      // Marks
+      html += `<article class="card"><h2>📊 Academic Marks</h2>`;
+      if (data.marks && data.marks.length > 0) {
+        html += `<table class="data-table">
+          <thead><tr><th>Course</th><th>Score</th></tr></thead><tbody>`;
+        data.marks.forEach(m => {
+          let perc = Math.round((m.marks_obtained / m.max_marks) * 100);
+          let color = perc >= 75 ? '#16a34a' : (perc >= 40 ? '#f59e0b' : '#dc2626');
+          html += `<tr>
+            <td>${m.course}</td>
+            <td style="font-weight:600; color:${color};">${m.marks_obtained} / ${m.max_marks}</td>
+          </tr>`;
+        });
+        html += `</tbody></table>`;
+      } else {
+        html += `<p style="color:#6b7280;">No marks recorded yet.</p>`;
+      }
+      html += `</article>`;
+
+      html += `</section>`;
+
+      container.innerHTML = html;
+    }
+
+    // Logout
+    document.getElementById('logoutBtn')?.addEventListener('click', async (e) => {
+      e.preventDefault();
+      try {
+        await apiPost('/auth/logout', {});
+      } catch(e){}
+      window.location.href = "../login.html";
+    });
+
+    (async () => {
+      const me = await checkAuth();
+      if (!me) return;
+      await loadData(me);
+    })();
+
+  </script>
+</body>
+</html>

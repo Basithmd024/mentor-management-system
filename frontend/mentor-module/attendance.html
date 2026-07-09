@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Attendance Management | Mentor Module</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="attendance.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <h1>📝 Attendance Management</h1>
+    <a href="dashboard.html" class="back-link">← Dashboard</a>
+  </div>
+</header>
+
+<main class="container">
+
+  <section class="card">
+    <h2>Select Date</h2>
+    <div class="form-grid">
+      <div class="field">
+        <label for="date">Date</label>
+        <input type="date" id="date" />
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Mark Attendance</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Roll No</th>
+            <th>Name</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="attendanceTbody">
+          <tr><td colspan="3" class="muted">Loading students...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="actions">
+      <button class="btn primary" id="saveAttendance">Save Attendance</button>
+      <a href="attendance-report.html" class="btn ghost">View Report</a>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  © 2026 Mentor Management System
+</footer>
+
+<script type="module">
+  import { apiGet, apiPost } from '../js/api.js';
+
+  try {
+    const me = await apiGet("/auth/me");
+    if(me.role !== "mentor") throw new Error("Not a mentor");
+  } catch(e) {
+    window.location.href = "../login.html";
+  }
+
+  // Set today's date as default
+  const dateInput = document.getElementById('date');
+  dateInput.value = new Date().toISOString().split('T')[0];
+
+  let students = [];
+
+  async function loadStudents(){
+    try {
+      students = await apiGet("/mentor/my-students");
+      const tbody = document.getElementById('attendanceTbody');
+      if(students.length === 0){
+        tbody.innerHTML = '<tr><td colspan="3" class="muted">No students assigned</td></tr>';
+        return;
+      }
+      tbody.innerHTML = students.map(s => `
+        <tr data-user-id="${s.user_id}" data-profile-id="${s.profile_id}">
+          <td>${s.roll || '—'}</td>
+          <td>${s.name}</td>
+          <td>
+            <select class="status present" data-student-id="${s.profile_id}">
+              <option value="Present" selected>Present</option>
+              <option value="Absent">Absent</option>
+            </select>
+          </td>
+        </tr>
+      `).join('');
+    } catch(e){
+      console.error("Failed to load students:", e);
+    }
+  }
+
+  await loadStudents();
+
+  document.getElementById('saveAttendance').addEventListener('click', async () => {
+    const date = dateInput.value;
+    if(!date){ alert('Please select a date'); return; }
+
+    const rows = document.querySelectorAll('#attendanceTbody tr[data-user-id]');
+    let successCount = 0;
+    let errorCount = 0;
+
+    for(const row of rows){
+      const studentUserId = parseInt(row.dataset.userId);
+      const status = row.querySelector('select').value;
+      try {
+        await apiPost("/attendance/mark", { student_user_id: studentUserId, date: date, status: status });
+        successCount++;
+      } catch(e){
+        errorCount++;
+        console.error(`Attendance mark failed for student ${studentUserId}:`, e);
+      }
+    }
+
+    if(errorCount === 0){
+      alert(`Attendance saved for ${successCount} students!`);
+    } else {
+      alert(`Saved: ${successCount}, Failed: ${errorCount}`);
+    }
+  });
+</script>
+
+</body>
+</html>

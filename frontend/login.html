@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | Mentor Management System</title>
+    <meta name="description"
+        content="Login to Mentor Management System. Manage mentors, students, and parents in one place.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%);
+            font-family: 'Inter', Arial, sans-serif;
+            padding: 16px;
+        }
+
+        /* ── Login Card ─────────────────────────────────────── */
+        .login-card {
+            width: 100%;
+            max-width: 420px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 20px;
+            padding: 40px 36px;
+            box-shadow: 0 32px 64px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.04);
+            animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(32px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .brand-icon {
+            width: 56px;
+            height: 56px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            margin: 0 auto 20px;
+            box-shadow: 0 8px 24px rgba(102, 126, 234, 0.4);
+        }
+
+        .login-card h1 {
+            text-align: center;
+            color: #fff;
+            font-size: 1.6rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .login-card .subtitle {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 0.85rem;
+            margin-top: 4px;
+            margin-bottom: 28px;
+        }
+
+        /* ── Form Elements ───────────────────────────────────── */
+        .form-group {
+            margin-bottom: 14px;
+        }
+
+        .form-group label {
+            display: block;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.78rem;
+            font-weight: 500;
+            margin-bottom: 6px;
+            letter-spacing: 0.3px;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px 14px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 10px;
+            color: #fff;
+            font-size: 0.95rem;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+        }
+
+        .form-group select option {
+            background: #1e3040;
+            color: #fff;
+        }
+
+        .form-group input::placeholder {
+            color: rgba(255, 255, 255, 0.3);
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            border-color: rgba(102, 126, 234, 0.7);
+            background: rgba(255, 255, 255, 0.11);
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+        }
+
+        /* ── Buttons ────────────────────────────────────────── */
+        .btn {
+            width: 100%;
+            padding: 13px;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+            margin-top: 6px;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: #fff;
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+            margin-top: 10px;
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 8px 28px rgba(102, 126, 234, 0.55);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .btn-ghost {
+            background: transparent;
+            color: rgba(255, 255, 255, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            margin-top: 8px;
+            font-size: 0.85rem;
+        }
+
+        .btn-ghost:hover {
+            background: rgba(255, 255, 255, 0.06);
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        /* ── Forgot link ────────────────────────────────────── */
+        .forgot-link {
+            display: block;
+            text-align: right;
+            color: rgba(102, 126, 234, 0.9);
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            margin-top: 6px;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .forgot-link:hover {
+            color: #a78bfa;
+            text-decoration: underline;
+        }
+
+        /* ── Alert ───────────────────────────────────────────── */
+        .alert {
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 0.83rem;
+            margin-bottom: 12px;
+            display: none;
+        }
+
+        .alert.show {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        .alert-error {
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            color: #fca5a5;
+        }
+
+        .alert-success {
+            background: rgba(34, 197, 94, 0.15);
+            border: 1px solid rgba(34, 197, 94, 0.35);
+            color: #86efac;
+        }
+
+        .alert-info {
+            background: rgba(59, 130, 246, 0.15);
+            border: 1px solid rgba(59, 130, 246, 0.35);
+            color: #93c5fd;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-4px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ══════════════════════════════════════════════════════
+           FORGOT-PASSWORD MODAL
+        ══════════════════════════════════════════════════════ */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .modal {
+            width: 100%;
+            max-width: 400px;
+            background: linear-gradient(160deg, #1a2e40 0%, #0f2027 100%);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 20px;
+            padding: 36px 32px;
+            box-shadow: 0 32px 80px rgba(0, 0, 0, 0.6);
+            transform: scale(0.93) translateY(16px);
+            transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .modal-overlay.active .modal {
+            transform: scale(1) translateY(0);
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 14px;
+            right: 16px;
+            background: none;
+            border: none;
+            color: rgba(255, 255, 255, 0.4);
+            font-size: 1.4rem;
+            cursor: pointer;
+            line-height: 1;
+            padding: 4px 8px;
+            border-radius: 6px;
+            transition: color 0.2s, background 0.2s;
+        }
+
+        .modal-close:hover {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .modal {
+            position: relative;
+        }
+
+        /* Steps */
+        .steps {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0;
+            margin-bottom: 28px;
+        }
+
+        .step-dot {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.35);
+            transition: background 0.3s, border-color 0.3s, color 0.3s;
+            flex-shrink: 0;
+        }
+
+        .step-dot.active {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-color: transparent;
+            color: #fff;
+            box-shadow: 0 0 14px rgba(102, 126, 234, 0.5);
+        }
+
+        .step-dot.done {
+            background: rgba(34, 197, 94, 0.2);
+            border-color: rgba(34, 197, 94, 0.5);
+            color: #86efac;
+        }
+
+        .step-line {
+            flex: 1;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.1);
+            max-width: 48px;
+            border-radius: 2px;
+            margin: 0 4px;
+            transition: background 0.3s;
+        }
+
+        .step-line.done {
+            background: rgba(34, 197, 94, 0.4);
+        }
+
+        .modal h2 {
+            text-align: center;
+            color: #fff;
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .modal .modal-desc {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.45);
+            font-size: 0.82rem;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        /* OTP input row */
+        .otp-row {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin-bottom: 16px;
+        }
+
+        .otp-row input {
+            width: 46px;
+            height: 54px;
+            text-align: center;
+            font-size: 1.3rem;
+            font-weight: 700;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 10px;
+            color: #fff;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            caret-color: #667eea;
+        }
+
+        .otp-row input:focus {
+            border-color: rgba(102, 126, 234, 0.7);
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+        }
+
+        .otp-row input.filled {
+            border-color: rgba(102, 126, 234, 0.5);
+        }
+
+        /* Timer */
+        .otp-timer {
+            text-align: center;
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.4);
+            margin-bottom: 12px;
+        }
+
+        .otp-timer span {
+            color: #a78bfa;
+            font-weight: 600;
+        }
+
+        .resend-link {
+            background: none;
+            border: none;
+            color: rgba(102, 126, 234, 0.8);
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            text-decoration: underline;
+            font-family: inherit;
+            display: none;
+        }
+
+        .resend-link.visible {
+            display: inline;
+        }
+
+        .resend-link:hover {
+            color: #a78bfa;
+        }
+
+        /* Password strength bar */
+        .strength-bar-wrap {
+            height: 4px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 4px;
+            margin-top: 6px;
+            overflow: hidden;
+        }
+
+        .strength-bar {
+            height: 100%;
+            border-radius: 4px;
+            width: 0%;
+            transition: width 0.3s, background 0.3s;
+        }
+
+        .strength-label {
+            font-size: 0.72rem;
+            text-align: right;
+            margin-top: 3px;
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        /* Spinner inside button */
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            vertical-align: middle;
+            margin-right: 6px;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Step panes */
+        .modal-step {
+            display: none;
+        }
+
+        .modal-step.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        /* Success checkmark */
+        .success-icon {
+            width: 64px;
+            height: 64px;
+            background: linear-gradient(135deg, rgba(34, 197, 94, 0.2), rgba(34, 197, 94, 0.1));
+            border: 2px solid rgba(34, 197, 94, 0.4);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            margin: 0 auto 16px;
+            animation: popIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes popIn {
+            from {
+                transform: scale(0.5);
+                opacity: 0;
+            }
+
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ── LOGIN CARD ── -->
+    <form class="login-card" id="loginForm" novalidate>
+        <div class="brand-icon">🎓</div>
+        <h1>Welcome Back</h1>
+        <p class="subtitle">Mentor Management System</p>
+
+        <div id="loginAlert" class="alert alert-error"></div>
+
+        <div class="form-group">
+            <label for="role">Role</label>
+            <select id="role" required>
+                <option value="">Select your role</option>
+                <option value="Admin">Admin</option>
+                <option value="Mentor">Mentor</option>
+                <option value="Student">Student</option>
+                <option value="Parent">Parent</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="email">Email address</label>
+            <input type="email" id="email" placeholder="you@example.com" required autocomplete="email">
+        </div>
+
+        <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" placeholder="••••••••" required autocomplete="current-password">
+        </div>
+
+        <a class="forgot-link" id="forgotLink" role="button" tabindex="0">Forgot password?</a>
+
+        <button type="submit" class="btn btn-primary" id="loginBtn">Sign In</button>
+    </form>
+
+
+    <!-- ═══════════════════════════════════════════════════════
+         FORGOT PASSWORD MODAL (3 steps)
+    ═══════════════════════════════════════════════════════ -->
+    <div class="modal-overlay" id="fpModal" role="dialog" aria-modal="true" aria-label="Forgot Password">
+        <div class="modal">
+            <button class="modal-close" id="fpClose" aria-label="Close">×</button>
+
+            <!-- Step indicator -->
+            <div class="steps">
+                <div class="step-dot active" id="dot1">1</div>
+                <div class="step-line" id="line1"></div>
+                <div class="step-dot" id="dot2">2</div>
+                <div class="step-line" id="line2"></div>
+                <div class="step-dot" id="dot3">3</div>
+            </div>
+
+            <!-- ── STEP 1: Enter email ── -->
+            <div class="modal-step active" id="fpStep1">
+                <h2>Forgot Password</h2>
+                <p class="modal-desc">Enter your registered email and we'll send you a 6-digit OTP.</p>
+
+                <div id="fpAlert1" class="alert"></div>
+
+                <div class="form-group">
+                    <label for="fpEmail">Email address</label>
+                    <input type="email" id="fpEmail" placeholder="you@example.com" autocomplete="email">
+                </div>
+
+                <button type="button" class="btn btn-primary" id="sendOtpBtn">Send OTP</button>
+                <button type="button" class="btn btn-ghost" id="cancelFpBtn">Cancel</button>
+            </div>
+
+            <!-- ── STEP 2: Enter OTP ── -->
+            <div class="modal-step" id="fpStep2">
+                <h2>Verify OTP</h2>
+                <p class="modal-desc" id="otpDesc">Enter the 6-digit code sent to your email.</p>
+
+                <div id="fpAlert2" class="alert"></div>
+
+                <div class="otp-row" id="otpRow">
+                    <input type="text" maxlength="1" inputmode="numeric" class="otp-cell" id="otp0"
+                        aria-label="OTP digit 1">
+                    <input type="text" maxlength="1" inputmode="numeric" class="otp-cell" id="otp1"
+                        aria-label="OTP digit 2">
+                    <input type="text" maxlength="1" inputmode="numeric" class="otp-cell" id="otp2"
+                        aria-label="OTP digit 3">
+                    <input type="text" maxlength="1" inputmode="numeric" class="otp-cell" id="otp3"
+                        aria-label="OTP digit 4">
+                    <input type="text" maxlength="1" inputmode="numeric" class="otp-cell" id="otp4"
+                        aria-label="OTP digit 5">
+                    <input type="text" maxlength="1" inputmode="numeric" class="otp-cell" id="otp5"
+                        aria-label="OTP digit 6">
+                </div>
+
+                <div class="otp-timer" id="otpTimerWrap">
+                    Code expires in <span id="otpTimer">10:00</span>
+                    &nbsp;·&nbsp;
+                    <button type="button" class="resend-link" id="resendBtn">Resend OTP</button>
+                </div>
+
+                <button type="button" class="btn btn-primary" id="verifyOtpBtn">Verify OTP</button>
+                <button type="button" class="btn btn-ghost" id="backToStep1Btn">← Back</button>
+            </div>
+
+            <!-- ── STEP 3: New password ── -->
+            <div class="modal-step" id="fpStep3">
+                <h2>Reset Password</h2>
+                <p class="modal-desc">Choose a strong new password for your account.</p>
+
+                <div id="fpAlert3" class="alert"></div>
+
+                <div class="form-group">
+                    <label for="newPassword">New Password</label>
+                    <input type="password" id="newPassword" placeholder="Min. 6 characters" autocomplete="new-password">
+                    <div class="strength-bar-wrap">
+                        <div class="strength-bar" id="strengthBar"></div>
+                    </div>
+                    <div class="strength-label" id="strengthLabel"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="confirmPassword">Confirm Password</label>
+                    <input type="password" id="confirmPassword" placeholder="Re-enter password"
+                        autocomplete="new-password">
+                </div>
+
+                <button type="button" class="btn btn-primary" id="resetPassBtn">Reset Password</button>
+            </div>
+
+            <!-- ── STEP 4: Success ── -->
+            <div class="modal-step" id="fpStep4">
+                <div class="success-icon">✅</div>
+                <h2>Password Reset!</h2>
+                <p class="modal-desc">Your password has been updated successfully. You can now sign in with your new
+                    password.</p>
+                <button type="button" class="btn btn-primary" id="goToLoginBtn">Back to Login</button>
+            </div>
+
+        </div>
+    </div>
+
+
+    <script type="module">
+        import { apiPost } from './js/api.js';
+
+        // ── Utility helpers ──────────────────────────────────────────
+        const $ = id => document.getElementById(id);
+
+        function showAlert(id, msg, type = 'error') {
+            const el = $(id);
+            el.className = `alert alert-${type} show`;
+            el.textContent = msg;
+        }
+
+        function hideAlert(id) {
+            const el = $(id);
+            if (el) el.className = 'alert';
+        }
+
+        function setLoading(btn, loading, label) {
+            if (loading) {
+                btn.disabled = true;
+                btn.innerHTML = `<span class="spinner"></span>${label}`;
+            } else {
+                btn.disabled = false;
+                btn.textContent = label;
+            }
+        }
+
+        // ══════════════════════════════════════════════════════════════
+        //  LOGIN FORM
+        // ══════════════════════════════════════════════════════════════
+        $('loginForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            hideAlert('loginAlert');
+
+            const email = $('email').value.trim();
+            const password = $('password').value;
+
+            if (!email || !password) {
+                showAlert('loginAlert', 'Please fill in all fields.'); return;
+            }
+
+            setLoading($('loginBtn'), true, 'Signing in…');
+            try {
+                const data = await apiPost('/auth/login', { email, password });
+                localStorage.setItem('userId', data.user.id);
+                localStorage.setItem('userRole', data.user.role);
+
+                const routes = {
+                    admin: 'admin-module/dashboard.html',
+                    mentor: 'mentor-module/dashboard.html',
+                    student: 'student-module/dashboard.html',
+                    parent: 'parent-module/dashboard.html',
+                };
+                window.location.href = routes[data.user.role] || '/';
+            } catch (err) {
+                showAlert('loginAlert', err.message || 'Login failed. Please try again.');
+                setLoading($('loginBtn'), false, 'Sign In');
+            }
+        });
+
+        // ══════════════════════════════════════════════════════════════
+        //  FORGOT PASSWORD MODAL
+        // ══════════════════════════════════════════════════════════════
+        let fpEmail = '';      // shared across steps
+        let otpVerified = '';  // the verified OTP value
+        let timerInterval = null;
+
+        // Open / close helpers
+        function openModal() {
+            $('fpModal').classList.add('active');
+            goToStep(1);
+            $('fpEmail').value = $('email').value.trim(); // prefill if typed
+            $('fpEmail').focus();
+        }
+
+        function closeModal() {
+            $('fpModal').classList.remove('active');
+            clearTimerInterval();
+        }
+
+        $('forgotLink').addEventListener('click', openModal);
+        $('forgotLink').addEventListener('keydown', e => e.key === 'Enter' && openModal());
+        $('fpClose').addEventListener('click', closeModal);
+        $('cancelFpBtn').addEventListener('click', closeModal);
+        $('fpModal').addEventListener('click', e => { if (e.target === $('fpModal')) closeModal(); });
+
+        // Step navigation
+        function goToStep(n) {
+            [1, 2, 3, 4].forEach(i => {
+                $(`fpStep${i}`).classList.toggle('active', i === n);
+            });
+            updateStepIndicator(n);
+        }
+
+        function updateStepIndicator(n) {
+            const dots = [null, $('dot1'), $('dot2'), $('dot3')];
+            const lines = [null, $('line1'), $('line2')];
+
+            for (let i = 1; i <= 3; i++) {
+                dots[i].className = 'step-dot';
+                if (i < n) dots[i].classList.add('done');
+                if (i === n) dots[i].classList.add('active');
+            }
+            for (let i = 1; i <= 2; i++) {
+                lines[i].className = 'step-line';
+                if (i < n) lines[i].classList.add('done');
+            }
+        }
+
+        // ── STEP 1: Send OTP ──────────────────────────────────────────
+        $('sendOtpBtn').addEventListener('click', async () => {
+            hideAlert('fpAlert1');
+            const email = $('fpEmail').value.trim();
+
+            if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                showAlert('fpAlert1', 'Please enter a valid email address.'); return;
+            }
+
+            setLoading($('sendOtpBtn'), true, 'Sending…');
+            try {
+                await apiPost('/auth/forgot-password', { email });
+                fpEmail = email;
+                showAlert('fpAlert1', '', 'success');
+                clearTimerInterval();
+                goToStep(2);
+                $(`otpDesc`).textContent = `Enter the 6-digit code sent to ${email}`;
+                hideAlert('fpAlert2');
+                clearOtpInputs();
+                startTimer(10 * 60);
+                $('otp0').focus();
+            } catch (err) {
+                showAlert('fpAlert1', err.message || 'Could not send OTP. Try again.');
+            } finally {
+                setLoading($('sendOtpBtn'), false, 'Send OTP');
+            }
+        });
+
+        // ── OTP inputs: auto-advance, backspace, paste ────────────────
+        const otpCells = Array.from(document.querySelectorAll('.otp-cell'));
+
+        otpCells.forEach((cell, idx) => {
+            cell.addEventListener('input', e => {
+                const val = e.target.value.replace(/\D/, '');
+                cell.value = val;
+                cell.classList.toggle('filled', !!val);
+                if (val && idx < 5) otpCells[idx + 1].focus();
+            });
+
+            cell.addEventListener('keydown', e => {
+                if (e.key === 'Backspace' && !cell.value && idx > 0) {
+                    otpCells[idx - 1].value = '';
+                    otpCells[idx - 1].classList.remove('filled');
+                    otpCells[idx - 1].focus();
+                }
+            });
+
+            cell.addEventListener('paste', e => {
+                e.preventDefault();
+                const text = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '');
+                text.slice(0, 6).split('').forEach((ch, i) => {
+                    if (otpCells[i]) {
+                        otpCells[i].value = ch;
+                        otpCells[i].classList.add('filled');
+                    }
+                });
+                otpCells[Math.min(text.length, 5)].focus();
+            });
+        });
+
+        function clearOtpInputs() {
+            otpCells.forEach(c => { c.value = ''; c.classList.remove('filled'); });
+        }
+
+        function getOtpValue() {
+            return otpCells.map(c => c.value).join('');
+        }
+
+        // ── Countdown timer ───────────────────────────────────────────
+        function startTimer(seconds) {
+            $('resendBtn').classList.remove('visible');
+            let remaining = seconds;
+            updateTimerDisplay(remaining);
+
+            timerInterval = setInterval(() => {
+                remaining--;
+                updateTimerDisplay(remaining);
+                if (remaining <= 0) {
+                    clearTimerInterval();
+                    $('otpTimer').textContent = '00:00';
+                    $('resendBtn').classList.add('visible');
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay(seconds) {
+            const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+            const s = String(seconds % 60).padStart(2, '0');
+            $('otpTimer').textContent = `${m}:${s}`;
+        }
+
+        function clearTimerInterval() {
+            if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+        }
+
+        // Resend
+        $('resendBtn').addEventListener('click', async () => {
+            hideAlert('fpAlert2');
+            setLoading($('resendBtn'), true, 'Sending…');
+            try {
+                await apiPost('/auth/forgot-password', { email: fpEmail });
+                clearOtpInputs();
+                showAlert('fpAlert2', 'A new OTP has been sent to your email.', 'success');
+                startTimer(10 * 60);
+                $('otp0').focus();
+            } catch (err) {
+                showAlert('fpAlert2', err.message || 'Could not resend OTP.');
+            } finally {
+                $('resendBtn').disabled = false;
+                $('resendBtn').textContent = 'Resend OTP';
+            }
+        });
+
+        $('backToStep1Btn').addEventListener('click', () => {
+            clearTimerInterval();
+            goToStep(1);
+        });
+
+        // ── STEP 2: Verify OTP ───────────────────────────────────────
+        $('verifyOtpBtn').addEventListener('click', async () => {
+            hideAlert('fpAlert2');
+            const otp = getOtpValue();
+            if (otp.length !== 6) {
+                showAlert('fpAlert2', 'Please enter all 6 digits of the OTP.'); return;
+            }
+
+            setLoading($('verifyOtpBtn'), true, 'Verifying…');
+            try {
+                await apiPost('/auth/verify-otp', { email: fpEmail, otp });
+                otpVerified = otp;
+                clearTimerInterval();
+                goToStep(3);
+                hideAlert('fpAlert3');
+                $('newPassword').value = '';
+                $('confirmPassword').value = '';
+                updateStrength('');
+                $('newPassword').focus();
+            } catch (err) {
+                showAlert('fpAlert2', err.message || 'Invalid OTP. Try again.');
+            } finally {
+                setLoading($('verifyOtpBtn'), false, 'Verify OTP');
+            }
+        });
+
+        // ── STEP 3: Password strength ─────────────────────────────────
+        $('newPassword').addEventListener('input', () => {
+            updateStrength($('newPassword').value);
+        });
+
+        function updateStrength(pw) {
+            const bar = $('strengthBar');
+            const label = $('strengthLabel');
+            if (!pw) { bar.style.width = '0%'; label.textContent = ''; return; }
+
+            let score = 0;
+            if (pw.length >= 6) score++;
+            if (pw.length >= 10) score++;
+            if (/[A-Z]/.test(pw)) score++;
+            if (/[0-9]/.test(pw)) score++;
+            if (/[^A-Za-z0-9]/.test(pw)) score++;
+
+            const levels = [
+                { label: 'Too weak', color: '#ef4444', w: '20%' },
+                { label: 'Weak', color: '#f97316', w: '40%' },
+                { label: 'Fair', color: '#eab308', w: '60%' },
+                { label: 'Good', color: '#22c55e', w: '80%' },
+                { label: 'Strong', color: '#16a34a', w: '100%' },
+            ];
+            const lvl = levels[Math.min(score, 4)];
+            bar.style.width = lvl.w;
+            bar.style.background = lvl.color;
+            label.textContent = lvl.label;
+            label.style.color = lvl.color;
+        }
+
+        // ── STEP 3: Reset password ────────────────────────────────────
+        $('resetPassBtn').addEventListener('click', async () => {
+            hideAlert('fpAlert3');
+            const newPw = $('newPassword').value;
+            const confPw = $('confirmPassword').value;
+
+            if (!newPw || newPw.length < 6) {
+                showAlert('fpAlert3', 'Password must be at least 6 characters.'); return;
+            }
+            if (newPw !== confPw) {
+                showAlert('fpAlert3', 'Passwords do not match.'); return;
+            }
+
+            setLoading($('resetPassBtn'), true, 'Resetting…');
+            try {
+                await apiPost('/auth/reset-password', {
+                    email: fpEmail,
+                    otp: otpVerified,
+                    new_password: newPw
+                });
+                goToStep(4);
+            } catch (err) {
+                showAlert('fpAlert3', err.message || 'Could not reset password. Please try again.');
+            } finally {
+                setLoading($('resetPassBtn'), false, 'Reset Password');
+            }
+        });
+
+        // ── STEP 4: Success—go back to login ─────────────────────────
+        $('goToLoginBtn').addEventListener('click', () => {
+            closeModal();
+            $('email').value = fpEmail;
+            $('password').value = '';
+            $('password').focus();
+        });
+    </script>
+</body>
+
+</html>

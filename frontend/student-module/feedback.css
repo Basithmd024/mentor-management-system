@@ -1,0 +1,34 @@
+/* Shared look: gradient topbar, white cards, radius, soft shadow */
+:root{
+  --accent:#1e3c72; --accent-2:#2a5298; --card:#fff; --muted:#6b7280; --radius:12px; --maxw:1100px;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;font-family:"Inter",sans-serif;background:linear-gradient(180deg,#eef3fb,#f6f8fb);color:#081126;
+}
+.topbar{background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#fff;padding:12px 0}
+.topbar-inner{max-width:var(--maxw);margin:0 auto;padding:0 20px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:8px;color:#fff;text-decoration:none}
+.brand-text{font-weight:700}
+.link-btn{color:#e6eeff;text-decoration:none;font-weight:600}
+.container{max-width:var(--maxw);margin:24px auto;padding:0 20px}
+.page-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.page-header h1{margin:0}
+.breadcrumb{font-size:13px;color:var(--muted)}
+.card{background:var(--card);border-radius:var(--radius);padding:18px;margin-bottom:18px;box-shadow:0 8px 20px rgba(6,15,28,0.06)}
+.summary .muted{color:var(--muted);margin-top:8px}
+.filters{display:flex;gap:12px;margin-top:12px}
+.filters input, .filters select{padding:10px;border-radius:8px;border:1px solid #e6eef6;flex:1}
+.remark{border-bottom:1px dashed #f1f5f9;padding:12px 0}
+.remark-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.remark-mentor{font-weight:700}
+.remark-body{margin:8px 0 0;color:#0f172a}
+.small{font-size:12px;color:var(--muted)}
+.action-btn{background:transparent;border:1px solid #e6eef6;padding:6px 10px;border-radius:8px;cursor:pointer}
+.history table{width:100%;border-collapse:collapse;margin-top:8px}
+.history th, .history td{padding:10px;border-bottom:1px solid #f3f6fa;text-align:left;font-size:14px}
+.visually-hidden{position:absolute;height:1px;width:1px;overflow:hidden;clip:rect(1px,1px,1px,1px);white-space:nowrap}
+@media(max-width:768px){
+  .filters{flex-direction:column}
+}
+

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Chat with Mentor | Parent Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="chat.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <h1>💬 Chat with Mentor</h1>
+    <a href="dashboard.html">← Dashboard</a>
+  </div>
+</header>
+
+<div class="chat-container">
+  <section class="chat-panel" id="chatPanel">
+    <div class="chat-header" id="chatHeader">
+      <div class="mentor-avatar" id="mentorAvatar">M</div>
+      <div class="chat-header-info">
+        <div class="name" id="mentorNameDisplay">Loading Mentor...</div>
+        <div class="sub" id="mentorDept"></div>
+      </div>
+    </div>
+    
+    <div class="chat-msgs" id="chatMsgs">
+      <div class="empty-chat"><div class="icon">💬</div><p>Fetching conversation...</p></div>
+    </div>
+    
+    <div class="input-bar">
+      <form id="chatForm">
+        <input id="msgInput" type="text" placeholder="Type a message…" autocomplete="off" disabled />
+        <button class="send-btn" type="submit" aria-label="Send" disabled>
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+        </button>
+      </form>
+    </div>
+  </section>
+</div>
+
+<footer class="footer">© 2026 Mentor Management System — Parent Portal</footer>
+
+<script type="module">
+import { apiGet, apiPost } from '../js/api.js';
+
+// Auth check
+let me = null;
+try {
+  me = await apiGet('/auth/me');
+  if (me.role !== 'parent') throw new Error('Not parent');
+} catch(e) {
+  if (e?.status === 401) {
+    window.location.href = '../login.html';
+  } else {
+    console.error('Auth check failed:', e);
+  }
+  throw e;
+}
+
+// Helpers
+function escH(s=''){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
+function timeFmt(ts){ return new Date(ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}); }
+function dateFmt(ts){ return new Date(ts).toLocaleDateString([],{month:'short',day:'numeric'}); }
+
+// State
+let mentorUserId = new URLSearchParams(window.location.search).get("mentorId");
+let mentorName = "Mentor";
+let prevMsgCount = 0;
+let pollTimer = null;
+
+const chatMsgs = document.getElementById('chatMsgs');
+const msgInput = document.getElementById('msgInput');
+const sendBtn = document.querySelector('.send-btn');
+
+// Fetch mentor info and start polling
+async function initChat() {
+  if (!mentorUserId) {
+    chatMsgs.innerHTML = '<div class="empty-chat"><div class="icon">⚠️</div><p>Mentor ID missing. Please return to dashboard.</p></div>';
+    return;
+  }
+  
+  // Enable input
+  msgInput.disabled = false;
+  sendBtn.disabled = false;
+  
+  // Start loading history
+  loadConversation();
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(() => loadConversation(true), 5000);
+}
+
+window.addEventListener('beforeunload', () => {
+  if (pollTimer) clearInterval(pollTimer);
+});
+
+// Load Conversation
+async function loadConversation(silent = false) {
+  if (!mentorUserId) return;
+  try {
+    const msgs = await apiGet(`/chat/history/${mentorUserId}`);
+    if (msgs.length !== prevMsgCount) {
+      prevMsgCount = msgs.length;
+      renderMessages(msgs);
+    }
+  } catch(e) {
+    if (!silent) chatMsgs.innerHTML = '<div class="empty-chat"><div class="icon">⚠️</div><p>Error loading messages</p></div>';
+  }
+}
+
+function renderMessages(msgs) {
+  if (!msgs.length) {
+    chatMsgs.innerHTML = '<div class="empty-chat"><div class="icon">💬</div><p>No messages yet. Say hello!</p></div>';
+    return;
+  }
+  let html = '', lastDate = '';
+  const atBottom = chatMsgs.scrollHeight - chatMsgs.scrollTop < chatMsgs.clientHeight + 60;
+  
+  msgs.forEach(m => {
+    const mine = m.sender_id === me.id;
+    const d = dateFmt(m.timestamp);
+    if (d !== lastDate) {
+      html += `<div class="date-sep">${d}</div>`;
+      lastDate = d;
+    }
+    const initials = mine ? 'Me' : mentorName.charAt(0).toUpperCase();
+    html += `
+    <div class="msg-row ${mine ? 'mine' : 'theirs'}">
+      <div class="bubble-av ${mine ? 'parent-av' : 'mentor-av'}">${initials}</div>
+      <div class="bubble">
+        <div>${escH(m.content)}</div>
+        <div class="time">${timeFmt(m.timestamp)}</div>
+      </div>
+    </div>`;
+  });
+  
+  chatMsgs.innerHTML = html;
+  if (atBottom || prevMsgCount === 0) chatMsgs.scrollTop = chatMsgs.scrollHeight;
+}
+
+// Send Message
+document.getElementById('chatForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const content = msgInput.value.trim();
+  if (!content || !mentorUserId) return;
+  
+  msgInput.value = '';
+  try {
+    await apiPost('/chat/send', { receiver_id: parseInt(mentorUserId), content });
+    await loadConversation(true);
+  } catch(err) {
+    alert(err.message || 'Failed to send');
+    msgInput.value = content;
+  }
+});
+
+// Set header with mentor info from parent dashboard API
+async function setHeader() {
+  try {
+    const data = await apiGet('/parent/dashboard-data');
+    if (data.mentor) {
+      mentorName = data.mentor.name;
+      mentorUserId = data.mentor.user_id;
+      document.getElementById('mentorNameDisplay').textContent = mentorName;
+      document.getElementById('mentorAvatar').textContent = mentorName.charAt(0).toUpperCase();
+      document.getElementById('mentorDept').textContent = data.mentor.department || '';
+      initChat();
+    } else {
+      document.getElementById('mentorNameDisplay').textContent = "No Mentor Assigned";
+      chatMsgs.innerHTML = '<div class="empty-chat"><div class="icon">⚠️</div><p>Your child has not been assigned a mentor yet.</p></div>';
+    }
+  } catch(e) {
+     document.getElementById('mentorNameDisplay').textContent = "Mentor";
+     if (mentorUserId) initChat();
+  }
+}
+
+setHeader();
+
+</script>
+</body>
+</html>

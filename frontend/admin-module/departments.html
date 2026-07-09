@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Departments | Mentor Management</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="departments.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <h1>🏷️ Departments</h1>
+    <div class="top-right">
+      <a href="dashboard.html" class="nav-link">Dashboard</a>
+      <a href="mentors.html" class="nav-link">Mentors</a>
+      <a href="students.html" class="nav-link">Students</a>
+      <a href="../mentor-module/login.html" class="logout">Logout</a>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- Controls -->
+  <section class="card controls-card">
+    <div class="controls-row">
+      <div class="left-controls">
+        <button id="openAdd" class="action-btn">+ Add Department</button>
+        <label class="file-upload">
+          Import CSV
+          <input id="csvImport" type="file" accept=".csv" />
+        </label>
+        <button id="exportCsv" class="action-btn">Export CSV</button>
+        <button id="exportJson" class="action-btn">Export JSON</button>
+        <button id="bulkDelete" class="danger-btn" disabled>Delete Selected</button>
+      </div>
+
+      <div class="right-controls">
+        <input id="search" class="search" placeholder="Search departments..." />
+        <select id="pageSize" aria-label="Rows per page">
+          <option>5</option>
+          <option selected>10</option>
+          <option>25</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <!-- Table -->
+  <section class="card">
+    <h2>Department List</h2>
+    <div class="table-wrapper">
+      <table class="data-table" id="deptTable" aria-describedby="deptDesc">
+        <caption id="deptDesc" class="sr-only">List of departments</caption>
+        <thead>
+          <tr>
+            <th><input type="checkbox" id="selectAll" aria-label="Select all departments"></th>
+            <th data-sort="name" class="sortable">Name ▾</th>
+            <th data-sort="code" class="sortable">Code</th>
+            <th>Description</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="deptTbody">
+          <!-- rendered -->
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pager-row">
+      <div id="pagerInfo" class="muted">Showing 0 departments</div>
+      <div class="pager-controls">
+        <button id="prev" class="action-btn" disabled>&lt; Prev</button>
+        <button id="next" class="action-btn" disabled>Next &gt;</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  © <span id="year">2026</span> Mentor Management System — Admin
+</footer>
+
+<!-- Modal -->
+<div id="modal" class="modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-panel" role="document">
+    <header class="modal-header">
+      <h3 id="modalTitle">Add Department</h3>
+      <button id="closeModal" class="icon-btn" aria-label="Close dialog">✕</button>
+    </header>
+
+    <form id="deptForm" class="modal-form" novalidate>
+      <input type="hidden" id="deptId" />
+
+      <label class="field">
+        <span>Name <span class="required">*</span></span>
+        <input id="deptName" name="name" type="text" minlength="2" required />
+        <div class="error" id="errName" aria-live="polite"></div>
+      </label>
+
+      <label class="field">
+        <span>Code</span>
+        <input id="deptCode" name="code" type="text" maxlength="10" />
+      </label>
+
+      <label class="field">
+        <span>Description</span>
+        <input id="deptDesc" name="desc" type="text" />
+      </label>
+
+      <div class="modal-actions">
+        <button type="submit" class="primary-btn">Save</button>
+        <button type="button" id="cancelBtn" class="action-btn">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script type="module">
+import { apiGet, apiPost, apiPut, apiDelete } from '../js/api.js';
+
+// Auth guard
+try { await apiGet("/auth/me"); } catch(e) { window.location.href = "../login.html"; }
+
+/*
+ departments.html - Full featured departments manager
+ - DB-backed via new API endpoints
+ - CSV header expected: name,code,description
+*/
+
+(() => {
+  const DEFAULT_PAGE_SIZE = 10;
+
+  // elements
+  const deptTbody = document.getElementById('deptTbody');
+  const csvImport = document.getElementById('csvImport');
+  const exportCsv = document.getElementById('exportCsv');
+  const exportJson = document.getElementById('exportJson');
+  const searchInput = document.getElementById('search');
+  const pageSizeSel = document.getElementById('pageSize');
+  const prevBtn = document.getElementById('prev');
+  const nextBtn = document.getElementById('next');
+  const pagerInfo = document.getElementById('pagerInfo');
+  const selectAll = document.getElementById('selectAll');
+  const bulkDelete = document.getElementById('bulkDelete');
+
+  const openAdd = document.getElementById('openAdd');
+  const modal = document.getElementById('modal');
+  const closeModal = document.getElementById('closeModal');
+  const cancelBtn = document.getElementById('cancelBtn');
+  const deptForm = document.getElementById('deptForm');
+  const deptId = document.getElementById('deptId');
+  const deptName = document.getElementById('deptName');
+  const deptCode = document.getElementById('deptCode');
+  const deptDesc = document.getElementById('deptDesc');
+  const errName = document.getElementById('errName');
+
+  // state
+  let departments = [];
+  let filtered = [];
+  let sortKey = 'name';
+  let sortDir = 1;
+  let page = 1;
+  let pageSize = DEFAULT_PAGE_SIZE;
+  let selected = new Set();
+
+  // util
+  const genId = () => 'd_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,7);
+  const escapeHtml = s => String(s||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  const csvEscape = s => `"${String(s||'').replace(/"/g,'""')}"`;
+  const downloadText = (text, name, mime='text/plain') => {
+    const blob = new Blob([text], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 300);
+  };
+
+  // persistence
+  async function load(){
+    try { 
+      departments = await apiGet("/admin/departments"); 
+    } catch(e) { 
+      console.error("Failed to load departments:", e);
+      departments = []; 
+    }
+  }
+  
+  async function reloadAndRender() {
+    await load();
+    render();
+  }
+
+  // filtering & sorting
+  function applyFilters(){
+    const q = (searchInput.value || '').trim().toLowerCase();
+    filtered = departments.filter(d => {
+      if(q){
+        const hay = (d.name + ' ' + (d.code||'') + ' ' + (d.description||'')).toLowerCase();
+        if(hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+
+    filtered.sort((a,b) => {
+      const A = (a[sortKey]||'').toString().toLowerCase();
+      const B = (b[sortKey]||'').toString().toLowerCase();
+      if(A < B) return -1 * sortDir;
+      if(A > B) return 1 * sortDir;
+      return 0;
+    });
+  }
+
+  function render(){
+    applyFilters();
+    const total = filtered.length;
+    const pages = Math.max(1, Math.ceil(total / pageSize));
+    if(page > pages) page = pages;
+    const start = (page-1)*pageSize;
+    const end = start + pageSize;
+    const pageItems = filtered.slice(start, end);
+
+    deptTbody.innerHTML = pageItems.map(d => `
+      <tr data-id="${d.id}">
+        <td><input type="checkbox" class="row-select" data-id="${d.id}" ${selected.has(d.id) ? 'checked' : ''}></td>
+        <td>${escapeHtml(d.name)}</td>
+        <td>${escapeHtml(d.code||'—')}</td>
+        <td>${escapeHtml(d.description||'—')}</td>
+        <td class="actions-col">
+          <button class="action-btn edit-btn" data-id="${d.id}">Edit</button>
+          <button class="danger-btn delete-btn" data-id="${d.id}">Delete</button>
+        </td>
+      </tr>
+    `).join('') || `<tr><td colspan="5" class="muted">No departments found</td></tr>`;
+
+    pagerInfo.textContent = `Showing ${Math.min(total, start+1)}–${Math.min(total, end)} of ${total} departments`;
+    prevBtn.disabled = page <= 1;
+    nextBtn.disabled = page >= pages;
+    bulkDelete.disabled = selected.size === 0;
+    selectAll.checked = pageItems.length > 0 && pageItems.every(it => selected.has(it.id));
+  }
+
+  // modal helpers
+  function openModal(mode='add', data=null){
+    modal.setAttribute('aria-hidden', 'false');
+    modal.classList.add('open');
+    if(mode === 'add'){
+      document.getElementById('modalTitle').textContent = 'Add Department';
+      deptId.value = '';
+      deptForm.reset();
+      errName.textContent = '';
+      deptName.focus();
+    } else {
+      document.getElementById('modalTitle').textContent = 'Edit Department';
+      deptId.value = data.id || '';
+      deptName.value = data.name || '';
+      deptCode.value = data.code || '';
+      deptDesc.value = data.description || '';
+      errName.textContent = '';
+      deptName.focus();
+    }
+  }
+  function closeModalFn(){
+    modal.setAttribute('aria-hidden','true');
+    modal.classList.remove('open');
+    deptForm.reset();
+    errName.textContent = '';
+  }
+
+  // events
+  function wire(){
+    // open add
+    openAdd.addEventListener('click', ()=> openModal('add'));
+
+    // close modal
+    closeModal.addEventListener('click', closeModalFn);
+    cancelBtn.addEventListener('click', closeModalFn);
+    window.addEventListener('keydown', e => { if(e.key === 'Escape' && modal.classList.contains('open')) closeModalFn(); });
+
+    // submit form
+    deptForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      const id = deptId.value;
+      const name = deptName.value.trim();
+      const code = deptCode.value.trim();
+      const desc = deptDesc.value.trim();
+
+      if(name.length < 2){ errName.textContent = 'Department name must be at least 2 characters'; return; }
+
+      // unique name check (case-insensitive)
+      const exists = departments.find(d => d.name.toLowerCase() === name.toLowerCase() && String(d.id) !== String(id));
+      if(exists){ errName.textContent = 'Department with this name already exists'; return; }
+
+      try {
+        if(id){
+          // update
+          await apiPut(`/admin/departments/${id}`, { name, code, description: desc });
+        } else {
+          // create
+          await apiPost("/admin/departments", { name, code, description: desc });
+        }
+        await reloadAndRender();
+        closeModalFn();
+      } catch (err) {
+        alert(err.message || "Error saving department");
+      }
+    });
+
+    // table actions (delegate)
+    deptTbody.addEventListener('click', async e => {
+      const btn = e.target.closest('button');
+      if(!btn) return;
+      const id = btn.dataset.id;
+      if(btn.classList.contains('edit-btn')){
+        const item = departments.find(d => String(d.id) === String(id));
+        if(item) openModal('edit', item);
+      } else if(btn.classList.contains('delete-btn')){
+        if(confirm('Delete department? This will not remove related students/mentors.')) {
+          try {
+            await apiDelete(`/admin/departments/${id}`);
+            selected.delete(id);
+            await reloadAndRender();
+          } catch(err) {
+            alert(err.message || "Error deleting department");
+          }
+        }
+      }
+    });
+
+    // row select
+    deptTbody.addEventListener('change', e => {
+      if(e.target.classList.contains('row-select')){
+        const id = e.target.dataset.id;
+        if(e.target.checked) selected.add(id); else selected.delete(id);
+        bulkDelete.disabled = selected.size === 0;
+        selectAll.checked = qsa('.row-select').every(r => r.checked);
+      }
+    });
+
+    // select all
+    selectAll.addEventListener('change', e => {
+      const checked = e.target.checked;
+      qsa('.row-select').forEach(cb => {
+        cb.checked = checked;
+        const id = cb.dataset.id;
+        if(checked) selected.add(id); else selected.delete(id);
+      });
+      bulkDelete.disabled = selected.size === 0;
+    });
+
+    // bulk delete
+    bulkDelete.addEventListener('click', async () => {
+      if(selected.size === 0) return;
+      if(!confirm(`Delete ${selected.size} departments?`)) return;
+      
+      let success = 0, fail = 0;
+      for (const id of selected) {
+        try {
+          await apiDelete(`/admin/departments/${id}`);
+          success++;
+        } catch(e) {
+          fail++;
+        }
+      }
+      alert(`Deleted: ${success}, Failed: ${fail}`);
+      selected.clear();
+      await reloadAndRender();
+    });
+
+    // search & paging
+    searchInput.addEventListener('input', ()=> { page = 1; render(); });
+    pageSizeSel.addEventListener('change', ()=> { pageSize = Number(pageSizeSel.value); page = 1; render(); });
+    prevBtn.addEventListener('click', ()=> { if(page>1) page--; render(); });
+    nextBtn.addEventListener('click', ()=> { page++; render(); });
+
+    // sorting clickable headers
+    qsa('th.sortable').forEach(th => {
+      th.addEventListener('click', ()=> {
+        const key = th.dataset.sort;
+        if(sortKey === key) sortDir = -sortDir; else { sortKey = key; sortDir = 1; }
+        render();
+      });
+    });
+
+    // CSV import
+    csvImport.addEventListener('change', async e => {
+      const file = e.target.files && e.target.files[0];
+      if(!file) return;
+      const reader = new FileReader();
+      reader.onload = async ev => {
+        try {
+          const text = ev.target.result;
+          const rows = text.split(/\\r?\\n/).map(r => r.trim()).filter(r => r);
+          if(!rows.length) throw new Error('Empty file');
+          const header = rows.shift().split(',').map(h => h.trim().toLowerCase());
+          const parsed = rows.map(r => {
+            const cols = r.split(',').map(c => c.trim());
+            const obj = {};
+            header.forEach((h,i) => obj[h] = cols[i] || '');
+            return obj;
+          });
+          
+          let success = 0, fail = 0;
+          for(const p of parsed) {
+            if(!p.name) continue;
+            try {
+              await apiPost("/admin/departments", { name: p.name, code: p.code || '', description: p.description || '' });
+              success++;
+            } catch(err) {
+              fail++;
+            }
+          }
+          alert(`Imported ${success} departments. Failed: ${fail}`);
+          await reloadAndRender();
+        } catch(err){
+          alert('Failed to import departments CSV: ' + err.message);
+        } finally {
+          csvImport.value = '';
+        }
+      };
+      reader.readAsText(file, 'UTF-8');
+    });
+
+    // export CSV / JSON
+    exportCsv.addEventListener('click', () => {
+      if(departments.length === 0){ alert('No departments to export'); return; }
+      const lines = [['name','code','description'].join(',')].concat(departments.map(d => [csvEscape(d.name), csvEscape(d.code), csvEscape(d.description)].join(',')));
+      downloadText(lines.join('\n'), 'departments.csv', 'text/csv');
+    });
+    exportJson.addEventListener('click', () => {
+      if(departments.length === 0){ alert('No departments to export'); return; }
+      downloadText(JSON.stringify(departments, null, 2), 'departments.json', 'application/json');
+    });
+  }
+
+  // quick selector helper
+  function qsa(sel, root=document){ return Array.from((root||document).querySelectorAll(sel)); }
+
+  // boot
+  async function init(){
+    document.getElementById('year').textContent = new Date().getFullYear();
+    await load();
+    wire();
+    pageSize = Number(pageSizeSel.value || DEFAULT_PAGE_SIZE);
+    render();
+  }
+
+  init();
+
+})();
+</script>
+
+</body>
+</html>

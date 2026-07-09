@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Attendance | Mentor Management System</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="attendance.css">
+</head>
+<body>
+
+<header class="topbar">
+    <div class="topbar-inner">
+        <h2>📚 Attendance</h2>
+        <a href="dashboard.html" class="back-link">← Back to Dashboard</a>
+    </div>
+</header>
+
+<main class="container">
+
+    <!-- Overall Attendance -->
+    <section class="summary-cards">
+        <div class="card">
+            <h3>Overall Attendance</h3>
+            <p class="big" id="overallPct">—%</p>
+        </div>
+        <div class="card">
+            <h3>Days Present</h3>
+            <p class="big" id="daysPresent">— / —</p>
+        </div>
+        <div class="card">
+            <h3>Days Absent</h3>
+            <p class="big" id="daysAbsent">—</p>
+        </div>
+    </section>
+
+    <!-- Attendance Records -->
+    <section class="card table-card">
+        <h3>Recent Attendance Records</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="attendanceTbody">
+                <tr><td colspan="2" class="muted">Loading...</td></tr>
+            </tbody>
+        </table>
+    </section>
+
+</main>
+
+<footer class="footer">
+    © 2026 Mentor Management System
+</footer>
+
+<script type="module">
+    import { apiGet } from '../js/api.js';
+
+    let currentUser = null;
+    try {
+        currentUser = await apiGet("/auth/me");
+        if(currentUser.role !== "student") throw new Error("Not a student");
+    } catch(e) {
+        if (e?.status === 401) {
+            window.location.href = "../login.html";
+        } else {
+            console.error("Auth check failed:", e);
+        }
+    }
+
+    try {
+        const records = await apiGet(`/attendance/student/${currentUser.id}`);
+        const total = records.length;
+        const present = records.filter(r => r.status === "Present").length;
+        const absent = total - present;
+        const pct = total > 0 ? Math.round((present / total) * 100) : 0;
+
+        document.getElementById('overallPct').textContent = pct + '%';
+        document.getElementById('daysPresent').textContent = `${present} / ${total}`;
+        document.getElementById('daysAbsent').textContent = absent;
+
+        const tbody = document.getElementById('attendanceTbody');
+        if(total === 0){
+            tbody.innerHTML = '<tr><td colspan="2" class="muted">No attendance records</td></tr>';
+        } else {
+            tbody.innerHTML = records.map(r => `
+                <tr>
+                    <td>${r.date}</td>
+                    <td><span class="badge ${r.status === 'Present' ? 'approved' : 'pending'}">${r.status}</span></td>
+                </tr>
+            `).join('');
+        }
+    } catch(e) {
+        console.error("Attendance fetch error:", e);
+        document.getElementById('attendanceTbody').innerHTML = '<tr><td colspan="2" class="muted">Error loading attendance</td></tr>';
+    }
+</script>
+
+</body>
+</html>

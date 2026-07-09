@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Remarks & Feedback | Mentor Module</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="remarks.css" />
+</head>
+<body>
+
+<header class="topbar" role="banner">
+  <div class="topbar-inner">
+    <h1>💬 Remarks & Feedback</h1>
+    <a class="back-link" href="dashboard.html">← Dashboard</a>
+  </div>
+</header>
+
+<main class="container" role="main">
+
+  <!-- Filters -->
+  <section class="card">
+    <h2>Filter Students</h2>
+    <div class="filter-grid">
+      <input id="searchInput" type="search" placeholder="Search by name or ID" aria-label="Search students">
+
+      <select id="filterSection" aria-label="Filter by section">
+        <option value="all">All Sections</option>
+        <option value="CSE-A">CSE-A</option>
+        <option value="CSE-B">CSE-B</option>
+      </select>
+
+      <select id="filterType" aria-label="Filter by remark type">
+        <option value="all">All Types</option>
+        <option value="academic">Academic</option>
+        <option value="attendance">Attendance</option>
+        <option value="behavior">Behavior</option>
+      </select>
+
+      <div class="filter-actions">
+        <button id="applyFilter" class="btn primary">Apply</button>
+        <button id="resetFilter" class="btn ghost">Reset</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Add Remark -->
+  <section class="card">
+    <h2>Add New Remark</h2>
+
+    <form id="remarkForm" class="remark-form" novalidate>
+      <div class="form-grid">
+        <div>
+          <label for="student">Student</label>
+          <select id="student" required>
+            <option value="">Select Student</option>
+            <option value="STU101|Rahul Kumar|CSE-A">Rahul Kumar (STU101)</option>
+            <option value="STU102|Ananya Sharma|CSE-A">Ananya Sharma (STU102)</option>
+            <option value="STU103|Vikram Singh|CSE-B">Vikram Singh (STU103)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="remarkType">Remark Type</label>
+          <select id="remarkType" required>
+            <option value="">Select Type</option>
+            <option value="academic">Academic</option>
+            <option value="attendance">Attendance</option>
+            <option value="behavior">Behavior</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="priority">Priority</label>
+          <select id="priority">
+            <option value="low">Low</option>
+            <option value="medium" selected>Medium</option>
+            <option value="high">High</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label for="remarkText">Remark / Feedback</label>
+        <textarea id="remarkText" rows="4" required placeholder="Write constructive feedback..."></textarea>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn primary">Save Remark</button>
+        <button type="button" id="clearForm" class="btn">Clear</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Remarks List -->
+  <section class="card">
+    <h2>Remarks History</h2>
+
+    <div class="table-wrap" aria-live="polite">
+      <table id="remarksTable">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Student</th>
+            <th>Section</th>
+            <th>Type</th>
+            <th>Priority</th>
+            <th>Remark</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- Sample rows -->
+          <tr data-section="CSE-A" data-type="academic">
+            <td>2026-03-05</td>
+            <td>Rahul Kumar (STU101)</td>
+            <td>CSE-A</td>
+            <td><span class="tag academic">Academic</span></td>
+            <td><span class="prio medium">Medium</span></td>
+            <td>Good progress in DBMS; improve documentation.</td>
+            <td><button class="btn small delete">Delete</button></td>
+          </tr>
+
+          <tr data-section="CSE-B" data-type="attendance">
+            <td>2026-03-02</td>
+            <td>Vikram Singh (STU103)</td>
+            <td>CSE-B</td>
+            <td><span class="tag attendance">Attendance</span></td>
+            <td><span class="prio high">High</span></td>
+            <td>Attendance below 75%. Needs immediate improvement.</td>
+            <td><button class="btn small delete">Delete</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  © 2026 Mentor Management System
+</footer>
+
+<script type="module">
+import { apiGet, apiPost, apiDelete } from '../js/api.js';
+
+(async function(){
+  const qs = id => document.getElementById(id);
+  const tableBody = qs('remarksTable').tBodies[0];
+
+  const searchInput = qs('searchInput');
+  const filterSection = qs('filterSection');
+  const filterType = qs('filterType');
+
+  const applyBtn = qs('applyFilter');
+  const resetBtn = qs('resetFilter');
+
+  const form = qs('remarkForm');
+  const clearBtn = qs('clearForm');
+  const studentSelect = qs('student');
+
+  let allRemarks = [];
+  let myStudents = [];
+
+  // Auth check
+  try {
+    const me = await apiGet("/auth/me");
+    if(me.role !== "mentor") throw new Error("Not a mentor");
+  } catch(e) {
+    window.location.href = "../login.html";
+    return;
+  }
+
+  async function loadInitialData() {
+    try {
+        [myStudents, allRemarks] = await Promise.all([
+            apiGet("/mentor/my-students"),
+            apiGet("/remark/mentor")
+        ]);
+        populateStudents();
+        renderRemarks();
+    } catch (e) {
+        console.error("Failed to load initial data", e);
+    }
+  }
+
+  function populateStudents() {
+    studentSelect.innerHTML = '<option value="">Select Student</option>';
+    myStudents.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = `${s.user_id}`;
+        opt.textContent = `${s.name} (${s.roll})`;
+        studentSelect.appendChild(opt);
+    });
+  }
+
+  function renderRemarks() {
+    if (allRemarks.length === 0) {
+      tableBody.innerHTML = '<tr><td colspan="7" class="muted">No remarks found</td></tr>';
+      return;
+    }
+
+    tableBody.innerHTML = allRemarks.map(r => `
+      <tr data-section="${r.section || ''}" data-type="${r.type}">
+        <td>${r.date}</td>
+        <td>${r.student_name} (${r.student_roll})</td>
+        <td>${r.section || '-'}</td>
+        <td><span class="tag ${r.type}">${r.type}</span></td>
+        <td><span class="prio ${r.priority}">${r.priority}</span></td>
+        <td>${r.remark_text}</td>
+        <td><button class="btn small delete" data-id="${r.id}">Delete</button></td>
+      </tr>
+    `).join("");
+
+    applyFilter();
+  }
+
+  function applyFilter(){
+    const q = searchInput.value.toLowerCase();
+    const sec = filterSection.value;
+    const type = filterType.value;
+
+    Array.from(tableBody.rows).forEach(row => {
+      if(!row.dataset.section) return; // skip 'No remarks found'
+      const text = row.textContent.toLowerCase();
+      const matchText = q === '' || text.includes(q);
+      const matchSec = sec === 'all' || row.dataset.section === sec;
+      const matchType = type === 'all' || row.dataset.type === type;
+
+      row.style.display = (matchText && matchSec && matchType) ? '' : 'none';
+    });
+  }
+
+  function resetFilter(){
+    searchInput.value = '';
+    filterSection.value = 'all';
+    filterType.value = 'all';
+    Array.from(tableBody.rows).forEach(r => r.style.display = '');
+  }
+
+  form.addEventListener('submit', async function(e){
+    e.preventDefault();
+
+    const studentUserId = parseInt(studentSelect.value, 10);
+    const typeVal = qs('remarkType').value;
+    const priorityVal = qs('priority').value;
+    const textVal = qs('remarkText').value.trim();
+
+    if(!studentUserId || !typeVal || !textVal){
+      alert('Please fill all required fields');
+      return;
+    }
+
+    try {
+        await apiPost("/remark/add", {
+            student_user_id: studentUserId,
+            type: typeVal,
+            priority: priorityVal,
+            remark_text: textVal
+        });
+        form.reset();
+        await loadInitialData();
+        const tmp = document.createElement('div'); tmp.className = 'toast'; tmp.textContent = 'Remark added successfully'; document.body.appendChild(tmp);
+        setTimeout(()=>tmp.classList.add('visible'), 10);
+        setTimeout(()=>{ tmp.classList.remove('visible'); setTimeout(()=>tmp.remove(), 300); }, 2000);
+    } catch(err) {
+        alert(err.message || "Failed to add remark");
+    }
+  });
+
+  tableBody.addEventListener('click', async function(e){
+    if(e.target.classList.contains('delete')){
+      if(confirm('Delete this remark?')){
+        const btn = e.target;
+        const id = btn.getAttribute('data-id');
+        try {
+            await apiDelete(`/remark/${id}`);
+            await loadInitialData();
+        } catch(err) {
+            alert(err.message || 'Error deleting remark');
+        }
+      }
+    }
+  });
+
+  applyBtn.addEventListener('click', applyFilter);
+  resetBtn.addEventListener('click', resetFilter);
+  clearBtn.addEventListener('click', () => form.reset());
+
+  await loadInitialData();
+
+})();
+</script>
+
+</body>
+</html>
+

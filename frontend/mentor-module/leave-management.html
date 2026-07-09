@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Leave Management | Mentor Module</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="stylesheet" href="leave-management.css" />
+</head>
+<body>
+  <header class="topbar" role="banner">
+    <div class="topbar-inner">
+      <h1>✉️ Leave Management</h1>
+      <nav class="top-actions">
+        <a class="back-link" href="dashboard.html">← Dashboard</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" role="main">
+
+    <!-- Summary -->
+    <section class="summary-grid" aria-label="Leave summary">
+      <div class="card">
+        <h3>Total Requests</h3>
+        <p class="big" id="totalRequests">0</p>
+      </div>
+      <div class="card">
+        <h3>Pending</h3>
+        <p class="big warning" id="pendingCount">0</p>
+      </div>
+      <div class="card">
+        <h3>Approved</h3>
+        <p class="big success" id="approvedCount">0</p>
+      </div>
+    </section>
+
+    <!-- Leave Requests Table -->
+    <section class="card" aria-labelledby="table-heading">
+      <h2 id="table-heading">Leave Requests</h2>
+
+      <div class="table-wrap" aria-live="polite">
+        <table id="leavesTable" class="leaves-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Student</th>
+              <th>From</th>
+              <th>To</th>
+              <th>Reason</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="leavesTbody">
+            <tr><td colspan="7" class="muted">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer" role="contentinfo">
+    <div class="container"><small>© 2026 Mentor Management System</small></div>
+  </footer>
+
+<script type="module">
+import { apiGet, apiPut } from '../js/api.js';
+
+// Auth guard
+try {
+  const me = await apiGet("/auth/me");
+  if(me.role !== "mentor") throw new Error("Not a mentor");
+} catch(e) {
+  window.location.href = "../login.html";
+}
+
+let leaves = [];
+
+async function loadLeaves(){
+  try {
+    leaves = await apiGet("/mentor/leaves");
+    renderLeaves();
+  } catch(e) {
+    console.error("Failed to load leaves:", e);
+    document.getElementById('leavesTbody').innerHTML = '<tr><td colspan="7" class="muted">Error loading leave requests</td></tr>';
+  }
+}
+
+function escapeHtml(s=''){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
+
+function renderLeaves(){
+  const tbody = document.getElementById('leavesTbody');
+  const total = leaves.length;
+  const pending = leaves.filter(l => l.status === 'Pending').length;
+  const approved = leaves.filter(l => l.status === 'Approved').length;
+
+  document.getElementById('totalRequests').textContent = total;
+  document.getElementById('pendingCount').textContent = pending;
+  document.getElementById('approvedCount').textContent = approved;
+
+  if(total === 0){
+    tbody.innerHTML = '<tr><td colspan="7" class="muted">No leave requests</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = leaves.map(l => {
+    const statusClass = l.status === 'Pending' ? 'pending' : l.status === 'Approved' ? 'pass' : 'warn';
+    const showActions = l.status === 'Pending';
+    return `
+      <tr data-id="${l.id}">
+        <td>${l.id}</td>
+        <td>${escapeHtml(l.student_name)} (${escapeHtml(l.student_roll)})</td>
+        <td>${escapeHtml(l.start_date)}</td>
+        <td>${escapeHtml(l.end_date)}</td>
+        <td>${escapeHtml(l.reason)}</td>
+        <td><span class="badge ${statusClass}">${escapeHtml(l.status)}</span></td>
+        <td class="action-cell">
+          ${showActions ? `
+            <button class="btn small approve" data-id="${l.id}">Approve</button>
+            <button class="btn small reject" data-id="${l.id}">Reject</button>
+          ` : `<span class="muted small">${l.status}</span>`}
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+// Handle approve/reject clicks
+document.getElementById('leavesTbody').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button');
+  if(!btn) return;
+  const leaveId = parseInt(btn.dataset.id);
+
+  if(btn.classList.contains('approve')){
+    if(!confirm('Approve this leave request?')) return;
+    try {
+      await apiPut(`/leave/${leaveId}/status`, { status: "Approved" });
+      await loadLeaves();
+    } catch(err){
+      alert(err.message || "Failed to approve");
+    }
+  }
+
+  if(btn.classList.contains('reject')){
+    if(!confirm('Reject this leave request?')) return;
+    try {
+      await apiPut(`/leave/${leaveId}/status`, { status: "Rejected" });
+      await loadLeaves();
+    } catch(err){
+      alert(err.message || "Failed to reject");
+    }
+  }
+});
+
+await loadLeaves();
+</script>
+
+</body>
+</html>

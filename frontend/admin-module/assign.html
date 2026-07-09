@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Assign Mentors | Mentor Management</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="assign.css" />
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <h1>🧩 Assign Mentors</h1>
+      <div class="top-right">
+        <a href="dashboard.html" class="nav-link">Dashboard</a>
+        <a href="mentors.html" class="nav-link">Manage Mentors</a>
+        <a href="#" class="logout" id="logoutBtn">Logout</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- Controls -->
+    <section class="card">
+      <div class="controls-row">
+        <div class="left-controls">
+          <label class="file-upload">Import Students CSV
+            <input id="studentsCsv" type="file" accept=".csv" />
+          </label>
+          <label class="file-upload">Import Mentors CSV
+            <input id="mentorsCsv" type="file" accept=".csv" />
+          </label>
+          <button id="exportAssignCsv" class="action-btn" type="button">Export Assignments CSV</button>
+          <button id="exportAssignJson" class="action-btn" type="button">Export Assignments JSON</button>
+        </div>
+
+        <div class="right-controls">
+          <input id="studentSearch" class="search" placeholder="Search students (roll / name)..." />
+        </div>
+      </div>
+    </section>
+
+    <!-- page layout -->
+    <section class="card grid-two">
+
+      <!-- Student list & assignment controls -->
+      <div class="list-area">
+        <h2>Students</h2>
+
+        <div class="list-top">
+          <div class="assign-controls">
+            <select id="mentorPicker">
+              <option value="">Select mentor to assign</option>
+            </select>
+            <button id="assignSelected" class="action-btn" type="button">Assign Selected</button>
+          </div>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="data-table" id="studentsTable">
+            <thead>
+              <tr>
+                <th><input type="checkbox" id="selectAllStudents" aria-label="Select all"></th>
+                <th>Roll No</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Branch</th>
+                <th>Section</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="studentsTbody">
+              <!-- JS renders rows -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pager-row">
+          <div id="studentsPagerInfo" class="muted">Showing 0 students</div>
+          <div class="pager-controls">
+            <label>Rows:
+              <select id="studentsPageSize">
+                <option>10</option>
+                <option>25</option>
+                <option>50</option>
+              </select>
+            </label>
+            <button id="studentsPrev" class="action-btn" type="button" disabled>&lt; Prev</button>
+            <button id="studentsNext" class="action-btn" type="button" disabled>Next &gt;</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right column: Mentors & Summary -->
+      <aside class="help-area">
+        <h3>Mentors</h3>
+        <div id="mentorsList" class="mentors-list">
+          <!-- mentors are rendered here -->
+        </div>
+
+        <hr />
+
+        <h4>Assignment Summary</h4>
+        <div id="summary" class="summary">
+          <div>Total students: <span id="sumTotal">0</span></div>
+          <div>Total mentors: <span id="sumMentors">0</span></div>
+        </div>
+
+        <hr />
+
+        <h4>Quick Tips</h4>
+        <ul>
+          <li>Select students using checkboxes, pick a mentor, click Assign</li>
+          <li>Use the search bar to find students quickly</li>
+          <li>Import/export CSV for bulk operations</li>
+        </ul>
+      </aside>
+
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    © <span id="year">2026</span> Mentor Management System — Admin
+  </footer>
+
+  <script type="module">
+    import { apiGet, apiPost } from '../js/api.js';
+
+    // Auth guard
+    let authOk = true;
+    try {
+      const me = await apiGet("/auth/me");
+      if (me.role !== "admin") throw new Error("Invalid role");
+    } catch(e) {
+      authOk = false;
+      if (e?.status === 401) {
+        window.location.href = "../login.html";
+      } else {
+        console.error("Auth check failed:", e);
+      }
+    }
+    if (!authOk) {
+      throw new Error("Auth guard blocked assign page init");
+    }
+
+    function escapeHtml(s=''){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
+
+    const mentorPicker = document.getElementById('mentorPicker');
+    const studentsTbody = document.getElementById('studentsTbody');
+    const mentorsList = document.getElementById('mentorsList');
+    const studentSearch = document.getElementById('studentSearch');
+    const selectAllStudents = document.getElementById('selectAllStudents');
+    const studentsPageSize = document.getElementById('studentsPageSize');
+    const studentsPrev = document.getElementById('studentsPrev');
+    const studentsNext = document.getElementById('studentsNext');
+    const studentsPagerInfo = document.getElementById('studentsPagerInfo');
+    const studentsCsvInput = document.getElementById('studentsCsv');
+    const mentorsCsvInput = document.getElementById('mentorsCsv');
+
+    let mentors = [];
+    let students = [];
+    let filteredStudents = [];
+    let page = 1;
+    let pageSize = 10;
+
+    async function loadData(){
+      try {
+        [mentors, students] = await Promise.all([
+          apiGet("/admin/mentors"),
+          apiGet("/admin/students")
+        ]);
+
+        // Populate mentor picker
+        mentorPicker.innerHTML = '<option value="">Select mentor to assign</option>';
+        mentors.forEach(m => {
+          const opt = document.createElement('option');
+          opt.value = m.id;
+          opt.textContent = m.name + ' (' + (m.department||'—') + ')';
+          mentorPicker.appendChild(opt);
+        });
+
+        // Mentor list sidebar
+        mentorsList.innerHTML = mentors.length ? mentors.map(m => `
+          <div class="mentor-item">
+            <div class="m-name">${escapeHtml(m.name)}</div>
+            <div class="m-meta">${escapeHtml(m.department||'—')} · ${escapeHtml(m.email||'—')}</div>
+          </div>
+        `).join('') : '<div class="muted">No mentors — add one first</div>';
+
+        // Summary
+        document.getElementById('sumTotal').textContent = students.length;
+        document.getElementById('sumMentors').textContent = mentors.length;
+
+        renderStudentsTable();
+      } catch(e) {
+        console.error("Failed to load data:", e);
+      }
+    }
+
+    function renderStudentsTable(){
+      const q = (studentSearch.value || '').trim().toLowerCase();
+      filteredStudents = students.filter(s => {
+        if(q){
+          const hay = ((s.roll_no||'') + ' ' + s.name + ' ' + (s.email||'')).toLowerCase();
+          if(hay.indexOf(q) === -1) return false;
+        }
+        return true;
+      });
+
+      const total = filteredStudents.length;
+      const pages = Math.max(1, Math.ceil(total / pageSize));
+      if(page > pages) page = pages;
+      const start = (page - 1) * pageSize;
+      const end = start + pageSize;
+      const pageItems = filteredStudents.slice(start, end);
+
+      studentsTbody.innerHTML = pageItems.map(s => `
+        <tr data-id="${s.id}">
+          <td><input class="student-select" type="checkbox" data-id="${s.id}" /></td>
+          <td>${escapeHtml(s.roll_no||'—')}</td>
+          <td>${escapeHtml(s.name||'—')}</td>
+          <td>${escapeHtml(s.email||'—')}</td>
+          <td>${escapeHtml(s.branch||'—')}</td>
+          <td>${escapeHtml(s.section||'—')}</td>
+          <td class="actions-col">
+            <button class="action-btn assign-one" type="button" data-id="${s.id}">Assign</button>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="7" class="muted">No students found</td></tr>';
+
+      studentsPagerInfo.textContent = `Showing ${total>0?start+1:0}–${Math.min(total, end)} of ${total} students`;
+      studentsPrev.disabled = page <= 1;
+      studentsNext.disabled = page >= pages;
+    }
+
+    // Search
+    studentSearch.addEventListener('input', () => { page = 1; renderStudentsTable(); });
+
+    // Pagination
+    studentsPageSize.addEventListener('change', (e) => { pageSize = Number(e.target.value || 10); page = 1; renderStudentsTable(); });
+    studentsPrev.addEventListener('click', () => { if(page > 1){ page--; renderStudentsTable(); } });
+    studentsNext.addEventListener('click', () => { page++; renderStudentsTable(); });
+
+    // Select all
+    selectAllStudents.addEventListener('change', (e) => {
+      const checked = e.target.checked;
+      document.querySelectorAll('.student-select').forEach(cb => cb.checked = checked);
+    });
+
+    // Assign single student
+    studentsTbody.addEventListener('click', async (e) => {
+      const btn = e.target.closest('.assign-one');
+      if(!btn) return;
+      const studentId = parseInt(btn.dataset.id);
+      const mentorId = parseInt(mentorPicker.value);
+      if(!mentorId){ alert('Select a mentor first'); return; }
+      try {
+        const result = await apiPost("/admin/assign-student", { mentor_id: mentorId, student_id: studentId });
+        alert(result.message || "Student assigned");
+        await loadData();
+      } catch(err){ alert(err.message || "Error assigning"); }
+    });
+
+    // Assign selected students
+    document.getElementById('assignSelected').addEventListener('click', async () => {
+      const mentorId = parseInt(mentorPicker.value);
+      if(!mentorId){ alert('Select a mentor first'); return; }
+      const selectedIds = Array.from(document.querySelectorAll('.student-select'))
+        .filter(cb => cb.checked).map(cb => parseInt(cb.dataset.id));
+      if(selectedIds.length === 0){ alert('No students selected'); return; }
+
+      let success = 0, fail = 0;
+      for(const sid of selectedIds){
+        try {
+          await apiPost("/admin/assign-student", { mentor_id: mentorId, student_id: sid });
+          success++;
+        } catch(err){ fail++; }
+      }
+      alert(`Assigned: ${success}, Failed: ${fail}`);
+      await loadData();
+    });
+
+    // CSV Import Mentors
+    mentorsCsvInput.addEventListener('change', async e => {
+      const file = e.target.files && e.target.files[0];
+      if(!file) return;
+      const reader = new FileReader();
+      reader.onload = async ev => {
+        try {
+          const text = ev.target.result;
+          const rows = text.split(/\\r?\\n/).map(r => r.trim()).filter(r => r);
+          if(!rows.length) throw new Error('Empty file');
+          const header = rows.shift().split(',').map(h => h.trim().toLowerCase());
+          const parsed = rows.map(r => {
+            const cols = r.split(',').map(c => c.trim());
+            const obj = {};
+            header.forEach((h,i) => obj[h] = cols[i] || '');
+            return obj;
+          });
+          
+          let success = 0, fail = 0;
+          for(const p of parsed) {
+            if(!p.name || !p.email) continue;
+            try {
+              await apiPost("/admin/add-mentor", { name: p.name, email: p.email, department: p.department || '' });
+              success++;
+            } catch(err) {
+              fail++;
+            }
+          }
+          alert(`Imported ${success} mentors. Failed: ${fail}`);
+          await loadData();
+        } catch(err){
+          alert('Failed to import mentors CSV: ' + err.message);
+        } finally {
+          e.target.value = '';
+        }
+      };
+      reader.readAsText(file, 'UTF-8');
+    });
+
+    // CSV Import Students
+    studentsCsvInput.addEventListener('change', async e => {
+      const file = e.target.files && e.target.files[0];
+      if(!file) return;
+      const reader = new FileReader();
+      reader.onload = async ev => {
+        try {
+          const text = ev.target.result;
+          const rows = text.split(/\\r?\\n/).map(r => r.trim()).filter(r => r);
+          if(!rows.length) throw new Error('Empty file');
+          const header = rows.shift().split(',').map(h => h.trim().toLowerCase());
+          const parsed = rows.map(r => {
+            const cols = r.split(',').map(c => c.trim());
+            const obj = {};
+            header.forEach((h,i) => obj[h] = cols[i] || '');
+            return obj;
+          });
+          
+          let success = 0, fail = 0;
+          for(const p of parsed) {
+            if(!p.name || !p.roll_no) continue;
+            try {
+              await apiPost("/admin/add-student", { 
+                name: p.name, 
+                email: p.email || `${p.roll_no.toLowerCase()}@sys.com`, 
+                roll_no: p.roll_no,
+                branch: p.branch || p.department || '',
+                year: p.year || '1',
+                section: p.section || 'A'
+              });
+              success++;
+            } catch(err) {
+              fail++;
+            }
+          }
+          alert(`Imported ${success} students. Failed: ${fail}`);
+          await loadData();
+        } catch(err){
+          alert('Failed to import students CSV: ' + err.message);
+        } finally {
+          e.target.value = '';
+        }
+      };
+      reader.readAsText(file, 'UTF-8');
+    });
+
+    // Export CSV
+    document.getElementById('exportAssignCsv').addEventListener('click', () => {
+      if(students.length === 0){ alert('No students to export'); return; }
+      const lines = ['roll_no,name,email,branch,year,section'];
+      students.forEach(s => {
+        lines.push([s.roll_no||'', s.name||'', s.email||'', s.branch||'', s.year||'', s.section||''].map(v => `"${String(v).replace(/"/g,'""')}"`).join(','));
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'students_export.csv'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    });
+
+    // Export JSON
+    document.getElementById('exportAssignJson').addEventListener('click', () => {
+      if(students.length === 0){ alert('No students to export'); return; }
+      const blob = new Blob([JSON.stringify(students, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'students_export.json'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    });
+
+    // Logout
+    document.getElementById('logoutBtn').addEventListener('click', async (e) => {
+      e.preventDefault();
+      try {
+        await apiPost('/auth/logout');
+      } catch(e){}
+      window.location.href = "../login.html";
+    });
+
+    document.getElementById('year').textContent = new Date().getFullYear();
+    await loadData();
+  </script>
+
+</body>
+</html>

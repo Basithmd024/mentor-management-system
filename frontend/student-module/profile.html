@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Profile | Mentor Management System</title>
+  <link rel="stylesheet" href="profile.css">
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="dashboard.html" class="brand">Mentor Management</a>
+      <nav class="top-actions"><a href="chat.html" class="link-btn">Open Chat</a></nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>My Profile</h1>
+      <div class="small muted">Your account details</div>
+    </div>
+
+    <section class="card profile-card">
+      <div class="profile-grid">
+        <div class="avatar-large" aria-hidden="true" id="avatarEl">—</div>
+
+        <div class="profile-info">
+          <div class="form-row">
+            <label>Full Name</label>
+            <input type="text" id="profName" disabled>
+          </div>
+          <div class="form-row">
+            <label>Email</label>
+            <input type="email" id="profEmail" disabled>
+          </div>
+          <div class="form-row">
+            <label>Roll No</label>
+            <input type="text" id="profRoll" disabled>
+          </div>
+          <div class="form-row">
+            <label>Branch</label>
+            <input type="text" id="profBranch" disabled>
+          </div>
+          <div class="form-row">
+            <label>Year</label>
+            <input type="text" id="profYear" disabled>
+          </div>
+          <div class="form-row">
+            <label>Mentor</label>
+            <input type="text" id="profMentor" disabled>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>Account Settings</h3>
+      <p class="muted">Contact your admin to update profile details.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer"><div class="container"><small>© 2026 Mentor Management System</small></div></footer>
+
+  <script type="module">
+    import { apiGet } from '../js/api.js';
+
+    let currentUser = null;
+    try {
+      currentUser = await apiGet("/auth/me");
+      if(currentUser.role !== "student") throw new Error("Not a student");
+    } catch(e) {
+      if (e?.status === 401) {
+        window.location.href = "../login.html";
+      } else {
+        console.error("Auth check failed:", e);
+      }
+    }
+
+    // Load profile
+    try {
+      const profile = await apiGet("/student/my-profile");
+      document.getElementById('profName').value = profile.name || '—';
+      document.getElementById('profEmail').value = profile.email || '—';
+      document.getElementById('profRoll').value = profile.roll_no || '—';
+      document.getElementById('profBranch').value = profile.branch || '—';
+      document.getElementById('profYear').value = profile.year || '—';
+      document.getElementById('avatarEl').textContent = (profile.name || '??').split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+    } catch(e) {
+      console.error("Profile error:", e);
+    }
+
+    // Load mentor
+    try {
+      const mentor = await apiGet("/student/my-mentor");
+      document.getElementById('profMentor').value = mentor.mentor_name || 'Not Assigned';
+    } catch(e) {
+      document.getElementById('profMentor').value = 'Not Assigned';
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Courses | Mentor Management</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="courses.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <h1>📚 Courses</h1>
+    <div class="top-right">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="departments.html">Departments</a>
+      <a href="../mentor-module/login.html">Logout</a>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+
+<section class="card controls-card">
+  <div class="controls-row">
+    <div class="left-controls">
+      <button id="openAdd" class="action-btn">+ Add Course</button>
+      <label class="file-upload">
+        Import CSV
+        <input id="csvImport" type="file" accept=".csv">
+      </label>
+      <button id="exportCsv" class="action-btn">Export CSV</button>
+      <button id="exportJson" class="action-btn">Export JSON</button>
+      <button id="bulkDelete" class="danger-btn" disabled>Delete Selected</button>
+    </div>
+
+    <div class="right-controls">
+      <input id="search" class="search" placeholder="Search courses...">
+      <select id="pageSize">
+        <option>5</option>
+        <option selected>10</option>
+        <option>25</option>
+      </select>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Course List</h2>
+  <div class="table-wrapper">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th><input type="checkbox" id="selectAll"></th>
+          <th data-sort="name" class="sortable">Name ▾</th>
+          <th data-sort="code" class="sortable">Code</th>
+          <th>Department</th>
+          <th>Credits</th>
+          <th>Type</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="courseBody"></tbody>
+    </table>
+  </div>
+
+  <div class="pager-row">
+    <div id="pagerInfo" class="muted"></div>
+    <div>
+      <button id="prev" class="action-btn" disabled>Prev</button>
+      <button id="next" class="action-btn" disabled>Next</button>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  © <span id="year"></span> Mentor Management System — Admin
+</footer>
+
+<!-- Modal -->
+<div id="modal" class="modal" aria-hidden="true">
+  <div class="modal-panel">
+    <header class="modal-header">
+      <h3 id="modalTitle">Add Course</h3>
+      <button id="closeModal" class="icon-btn">✕</button>
+    </header>
+
+    <form id="courseForm" class="modal-form">
+      <input type="hidden" id="courseId">
+
+      <label class="field">
+        <span>Course Name *</span>
+        <input id="courseName" required>
+      </label>
+
+      <label class="field">
+        <span>Course Code *</span>
+        <input id="courseCode" required>
+      </label>
+
+      <label class="field">
+        <span>Department</span>
+        <select id="courseDept"></select>
+      </label>
+
+      <label class="field">
+        <span>Credits</span>
+        <input type="number" id="courseCredits" min="0" max="10">
+      </label>
+
+      <label class="field">
+        <span>Type</span>
+        <select id="courseType">
+          <option value="Core">Core</option>
+          <option value="Elective">Elective</option>
+        </select>
+      </label>
+
+      <div class="modal-actions">
+        <button type="submit" class="primary-btn">Save</button>
+        <button type="button" id="cancelBtn" class="action-btn">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script type="module">
+import { apiGet, apiPost, apiPut, apiDelete } from '../js/api.js';
+
+// Auth guard
+try { await apiGet("/auth/me"); } catch(e) { window.location.href = "../login.html"; }
+
+(() => {
+
+let courses = [];
+let departments = [];
+let page = 1;
+let pageSize = 10;
+let selected = new Set();
+let sortKey = "name";
+let sortDir = 1;
+
+const courseBody = document.getElementById("courseBody");
+
+async function load(){
+  try {
+    courses = await apiGet("/admin/courses");
+    departments = await apiGet("/admin/departments");
+  } catch(e) {
+    console.error("Failed to load data:", e);
+  }
+}
+
+async function reloadAndRender() {
+  await load();
+  render();
+}
+
+function renderDeptOptions(){
+  const select = document.getElementById("courseDept");
+  select.innerHTML = '<option value="">Select Department</option>';
+  departments.forEach(d=>{
+    select.innerHTML += `<option value="${d.name}">${d.name}</option>`;
+  });
+}
+
+function render(){
+  const search = document.getElementById("search").value.toLowerCase();
+  let filtered = courses.filter(c =>
+    c.name.toLowerCase().includes(search) ||
+    c.code.toLowerCase().includes(search)
+  );
+
+  filtered.sort((a,b)=>{
+    if(a[sortKey] < b[sortKey]) return -1*sortDir;
+    if(a[sortKey] > b[sortKey]) return 1*sortDir;
+    return 0;
+  });
+
+  const total = filtered.length;
+  const pages = Math.ceil(total/pageSize) || 1;
+  if(page>pages) page=pages;
+
+  const start=(page-1)*pageSize;
+  const end=start+pageSize;
+
+  courseBody.innerHTML = filtered.slice(start,end).map(c=>`
+    <tr>
+      <td><input type="checkbox" class="row-check" data-id="${c.id}"></td>
+      <td>${c.name}</td>
+      <td>${c.code}</td>
+      <td>${c.department||"-"}</td>
+      <td>${c.credits||"-"}</td>
+      <td>${c.type}</td>
+      <td>
+        <button class="action-btn edit" data-id="${c.id}">Edit</button>
+        <button class="danger-btn delete" data-id="${c.id}">Delete</button>
+      </td>
+    </tr>
+  `).join("") || `<tr><td colspan="7" class="muted">No courses</td></tr>`;
+
+  document.getElementById("pagerInfo").textContent =
+    `Showing ${Math.min(total,start+1)}–${Math.min(total,end)} of ${total}`;
+}
+
+document.getElementById("courseForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const id = document.getElementById("courseId").value;
+  const name = document.getElementById("courseName").value.trim();
+  const code = document.getElementById("courseCode").value.trim();
+
+  if(courses.some(c=>c.code===code && String(c.id)!==String(id))){
+    alert("Course code must be unique");
+    return;
+  }
+
+  try {
+    const payload = {
+      name,
+      code,
+      department: document.getElementById("courseDept").value,
+      credits: parseInt(document.getElementById("courseCredits").value) || 0,
+      course_type: document.getElementById("courseType").value
+    };
+
+    if(id){
+      await apiPut(`/admin/courses/${id}`, payload);
+    } else {
+      await apiPost("/admin/courses", payload);
+    }
+    
+    await reloadAndRender();
+    closeModal();
+  } catch (err) {
+    alert(err.message || "Error saving course");
+  }
+});
+
+function openModal(mode,id=null){
+  document.getElementById("modal").classList.add("open");
+  if(mode==="edit"){
+    const c=courses.find(c=>String(c.id)===String(id));
+    courseId.value=c.id;
+    courseName.value=c.name;
+    courseCode.value=c.code;
+    courseDept.value=c.department;
+    courseCredits.value=c.credits;
+    courseType.value=c.course_type || c.type;
+  }else{
+    document.getElementById("courseForm").reset();
+    courseId.value="";
+  }
+}
+
+function closeModal(){
+  document.getElementById("modal").classList.remove("open");
+}
+
+document.getElementById("openAdd").onclick=()=>openModal("add");
+document.getElementById("closeModal").onclick=closeModal;
+document.getElementById("cancelBtn").onclick=closeModal;
+
+courseBody.addEventListener("click", async e => {
+  if(e.target.classList.contains("edit")){
+    openModal("edit",e.target.dataset.id);
+  }
+  if(e.target.classList.contains("delete")){
+    if(confirm("Delete course?")){
+      try {
+        await apiDelete(`/admin/courses/${e.target.dataset.id}`);
+        await reloadAndRender();
+      } catch(err) {
+        alert("Failed to delete course: " + err.message);
+      }
+    }
+  }
+});
+
+document.getElementById("search").oninput=()=>{page=1;render();}
+document.getElementById("pageSize").onchange=e=>{
+  pageSize=Number(e.target.value);
+  page=1;
+  render();
+};
+
+document.querySelectorAll(".sortable").forEach(th=>{
+  th.onclick=()=>{
+    const key=th.dataset.sort;
+    if(sortKey===key) sortDir*=-1;
+    else { sortKey=key; sortDir=1; }
+    render();
+  }
+});
+
+document.querySelectorAll(".sortable").forEach(th=>{
+  th.onclick=()=>{
+    const key=th.dataset.sort;
+    if(sortKey===key) sortDir*=-1;
+    else { sortKey=key; sortDir=1; }
+    render();
+  }
+});
+
+// CSV import
+document.getElementById('csvImport').addEventListener('change', async e => {
+  const file = e.target.files && e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = async ev => {
+    try {
+      const text = ev.target.result;
+      const rows = text.split(/\\r?\\n/).map(r => r.trim()).filter(r => r);
+      if(!rows.length) throw new Error('Empty file');
+      const header = rows.shift().split(',').map(h => h.trim().toLowerCase());
+      const parsed = rows.map(r => {
+        const cols = r.split(',').map(c => c.trim());
+        const obj = {};
+        header.forEach((h,i) => obj[h] = cols[i] || '');
+        return obj;
+      });
+      
+      let success = 0, fail = 0;
+      for(const p of parsed) {
+        if(!p.name || !p.code) continue;
+        try {
+          await apiPost("/admin/courses", { 
+            name: p.name, 
+            code: p.code, 
+            department: p.department || '',
+            credits: parseInt(p.credits) || 0,
+            course_type: p.type || p.course_type || "Core"
+          });
+          success++;
+        } catch(err) {
+          fail++;
+        }
+      }
+      alert(`Imported ${success} courses. Failed: ${fail}`);
+      await reloadAndRender();
+    } catch(err){
+      alert('Failed to import courses CSV: ' + err.message);
+    } finally {
+      e.target.value = '';
+    }
+  };
+  reader.readAsText(file, 'UTF-8');
+});
+
+// CSV export
+document.getElementById('exportCsv').addEventListener('click', () => {
+  if(courses.length === 0){ alert('No courses to export'); return; }
+  const csvEscape = s => `"${String(s||'').replace(/"/g,'""')}"`;
+  const lines = [['name','code','department','credits','type'].join(',')].concat(
+    courses.map(c => [csvEscape(c.name), csvEscape(c.code), csvEscape(c.department), c.credits||0, csvEscape(c.course_type||c.type)].join(','))
+  );
+  
+  const blob = new Blob([lines.join('\\n')], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'courses.csv'; document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 300);
+});
+
+document.getElementById('exportJson').addEventListener('click', () => {
+  if(courses.length === 0){ alert('No courses to export'); return; }
+  const blob = new Blob([JSON.stringify(courses, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'courses.json'; document.body.appendChild(a); a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 500);
+});
+
+document.getElementById("year").textContent=new Date().getFullYear();
+
+async function init() {
+  await load();
+  renderDeptOptions();
+  render();
+}
+
+init();
+
+})();
+</script>
+
+</body>
+</html>

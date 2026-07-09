@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Marks & Backlogs | Mentor Management System</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="marks.css">
+    <link rel="stylesheet" href="floating-chat.css">
+</head>
+<body>
+
+<header class="topbar">
+    <div class="topbar-inner">
+        <h2>📊 Marks & Backlogs</h2>
+        <a href="dashboard.html" class="back-link">← Back to Dashboard</a>
+    </div>
+</header>
+
+<main class="container">
+
+    <!-- Summary -->
+    <section class="summary-grid">
+        <div class="card">
+            <h3>Semester GPA</h3>
+            <p class="big">8.2</p>
+        </div>
+        <div class="card">
+            <h3>Total Subjects</h3>
+            <p class="big">6</p>
+        </div>
+        <div class="card">
+            <h3>Passed</h3>
+            <p class="big success">5</p>
+        </div>
+        <div class="card">
+            <h3>Backlogs</h3>
+            <p class="big danger">1</p>
+        </div>
+    </section>
+
+    <!-- Marks Table -->
+    <section class="card">
+        <h3>Subject-wise Marks</h3>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Subject</th>
+                    <th>Internal</th>
+                    <th>External</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Mathematics</td>
+                    <td>25</td>
+                    <td>60</td>
+                    <td>85</td>
+                    <td><span class="badge pass">Pass</span></td>
+                </tr>
+                <tr>
+                    <td>Science</td>
+                    <td>22</td>
+                    <td>55</td>
+                    <td>77</td>
+                    <td><span class="badge pass">Pass</span></td>
+                </tr>
+                <tr>
+                    <td>English</td>
+                    <td>18</td>
+                    <td>40</td>
+                    <td>58</td>
+                    <td><span class="badge pass">Pass</span></td>
+                </tr>
+                <tr class="backlog-row">
+                    <td>DBMS</td>
+                    <td>12</td>
+                    <td>28</td>
+                    <td>40</td>
+                    <td><span class="badge fail">Backlog</span></td>
+                </tr>
+                <tr>
+                    <td>Computer Networks</td>
+                    <td>24</td>
+                    <td>50</td>
+                    <td>74</td>
+                    <td><span class="badge pass">Pass</span></td>
+                </tr>
+                <tr>
+                    <td>Operating Systems</td>
+                    <td>26</td>
+                    <td>58</td>
+                    <td>84</td>
+                    <td><span class="badge pass">Pass</span></td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <!-- Backlog Details -->
+    <section class="card">
+        <h3>Backlog Details</h3>
+        <ul class="backlog-list">
+            <li>
+                <strong>DBMS</strong> – Failed (Total: 40)  
+                <br><span class="small">Re-exam Required</span>
+            </li>
+        </ul>
+    </section>
+
+</main>
+
+<footer class="footer">
+    © 2026 Mentor Management System
+</footer>
+
+<!-- Floating chat -->
+<script src="floating-chat.js"></script>
+
+</body>
+</html>
+

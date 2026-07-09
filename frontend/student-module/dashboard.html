@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Student Dashboard | Mentor Management System</title>
+  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="floating-chat.css">
+
+</head>
+
+<body>
+  <header class="topbar" role="banner">
+    <div class="topbar-inner">
+      <a href="../login.html" class="brand"
+        aria-label="Mentor Management System Home">
+        <!-- simple logo mark -->
+        <svg class="brand-icon" width="36" height="36" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2" y="3" width="20" height="14" rx="2" fill="#1e3c72"></rect>
+          <circle cx="12" cy="9" r="2.5" fill="#fff"></circle>
+        </svg>
+        <span class="brand-text">Mentor Management</span>
+      </a>
+
+      <nav class="top-actions" role="navigation" aria-label="Top navigation">
+        <button class="icon-btn" title="Notifications" aria-label="Notifications">
+          <!-- bell -->
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor"
+              d="M12 2a6 6 0 0 0-6 6v3.1L4.3 14.8A1 1 0 0 0 5 17h14a1 1 0 0 0 .7-1.9L18 11.1V8a6 6 0 0 0-6-6zM9 20a3 3 0 0 0 6 0H9z" />
+          </svg>
+        </button>
+        
+        <a href="#" class="logout" id="logoutBtn" style="color:var(--text-color);margin-right:1rem;text-decoration:none;font-weight:600;">Logout</a>
+
+        <div class="profile" aria-hidden="false">
+          <div class="avatar" aria-hidden="true">SB</div>
+          <div class="profile-info">
+            <div class="profile-name">Student Name</div>
+            <div class="profile-id">ID: 2026XXXX</div>
+          </div>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" role="main">
+    <div class="page-header">
+      <h1>Dashboard</h1>
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="login.html">Home</a></li>
+          <li aria-current="page">Dashboard</li>
+        </ol>
+      </nav>
+    </div>
+
+    <!-- Welcome Banner -->
+    <section class="card" style="background:linear-gradient(135deg,#1e3c72,#2a5298);color:#fff;padding:28px 32px;margin-bottom:24px;">
+      <h2 id="welcomeMsg" style="margin:0 0 6px 0;font-size:1.7rem;">👋 Welcome!</h2>
+      <p id="mentorInfo" style="margin:0;font-size:1.05rem;opacity:0.9;">Loading mentor info...</p>
+    </section>
+
+    <!-- Summary cards -->
+    <section class="summary-grid" aria-label="Summary">
+      <!-- Attendance Card -->
+      <article class="card attendance-card" aria-labelledby="att-title">
+        <div class="card-head">
+          <h2 id="att-title">Overall Attendance</h2>
+          <span class="card-sub">Current Term</span>
+        </div>
+        <div class="card-body">
+          <!-- progress circle (SVG) -->
+          <div class="progress-circle" role="img" aria-label="Attendance 88 percent">
+            <svg viewBox="0 0 36 36" class="circular-chart">
+              <path class="circle-bg" d="M18 2.0845
+                      a 15.9155 15.9155 0 0 1 0 31.831
+                      a 15.9155 15.9155 0 0 1 0 -31.831" />
+              <path class="circle" stroke-dasharray="88, 100" d="M18 2.0845
+                      a 15.9155 15.9155 0 0 1 0 31.831
+                      a 15.9155 15.9155 0 0 1 0 -31.831" />
+              <text x="18" y="20.35" class="percentage">88%</text>
+            </svg>
+          </div>
+
+          <div class="card-stats">
+            <div class="stat">
+              <div class="stat-num">44/50</div>
+              <div class="stat-label">Days Present</div>
+            </div>
+            <div class="stat">
+              <div class="stat-num">6</div>
+              <div class="stat-label">Leaves Taken</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-foot">
+          <a href="attendance.html" class="link-btn" aria-label="View attendance details">View details →</a>
+        </div>
+      </article>
+
+      <!-- Marks & Backlogs Card -->
+      <article class="card marks-card" aria-labelledby="marks-title">
+        <div class="card-head">
+          <h2 id="marks-title">Marks & Backlogs</h2>
+          <span class="card-sub">Academic Result</span>
+        </div>
+
+        <div class="card-body">
+          <p class="marks-summary">
+            GPA: <strong>8.2</strong><br>
+            Passed: <strong>5</strong> | Backlogs: <strong class="danger">1</strong>
+          </p>
+        </div>
+
+        <div class="card-foot">
+          <a href="marks.html" class="link-btn">View Marks →</a>
+        </div>
+      </article>
+
+
+
+      <!-- Common Chat Card -->
+      <article class="card chat-card" aria-labelledby="chat-title">
+        <div class="card-head">
+          <h2 id="chat-title">Common Chat</h2>
+          <span class="card-sub">Student ↔ Mentor</span>
+        </div>
+
+        <div class="card-body">
+          <p class="chat-text">
+            Join the common discussion room to communicate with mentors and classmates.
+          </p>
+        </div>
+
+        <div class="card-foot">
+          <a href="chat.html" class="link-btn">Open Chat →</a>
+        </div>
+      </article>
+
+
+      <!-- Project Card -->
+      <article class="card project-card" aria-labelledby="proj-title">
+        <div class="card-head">
+          <h2 id="proj-title">Project Status</h2>
+          <span class="card-sub">Active Projects</span>
+        </div>
+
+        <div class="card-body">
+          <ul class="project-list" aria-live="polite">
+            <!-- Example projects; replace dynamically -->
+            <li>
+              <div class="proj-name">Mentor Management System</div>
+              <div class="proj-meta">
+                <span class="tag in-progress">In Progress</span>
+                <span class="small">Due: 2026-02-20</span>
+              </div>
+            </li>
+            <li>
+              <div class="proj-name">Science Fair Model</div>
+              <div class="proj-meta">
+                <span class="tag submitted">Submitted</span>
+                <span class="small">Marks: 85/100</span>
+              </div>
+            </li>
+          </ul>
+        </div>
+
+        <div class="card-foot">
+          <a href="project.html" class="link-btn">Submit / Manage →</a>
+        </div>
+      </article>
+
+      <!-- Leave Card -->
+      <article class="card leave-card" aria-labelledby="leave-title">
+        <div class="card-head">
+          <h2 id="leave-title">Leave Status</h2>
+          <span class="card-sub">This Term</span>
+        </div>
+
+        <div class="card-body">
+          <div class="leave-summary">
+            <div class="leave-item">
+              <div class="leave-num">2</div>
+              <div class="leave-label">Pending</div>
+            </div>
+            <div class="leave-item">
+              <div class="leave-num">4</div>
+              <div class="leave-label">Approved</div>
+            </div>
+            <div class="leave-item">
+              <div class="leave-num">0</div>
+              <div class="leave-label">Rejected</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-foot">
+          <a href="leave.html" class="link-btn">Apply / View →</a>
+        </div>
+      </article>
+
+      <!-- Mentor Remarks Card -->
+      <article class="card remarks-card" aria-labelledby="remark-title">
+        <div class="card-head">
+          <h2 id="remark-title">Mentor Remarks</h2>
+          <span class="card-sub">Latest</span>
+        </div>
+
+        <div class="card-body">
+          <ul class="remarks-list" aria-live="polite">
+            <li>
+              <div class="remark-text">Good progress on project — improve documentation.</div>
+              <div class="remark-meta small">Mentor: Dr. Rao • 2026-02-02</div>
+            </li>
+            <li>
+              <div class="remark-text">Attendance OK, focus on assignments.</div>
+              <div class="remark-meta small">Mentor: Ms. Priya • 2026-01-30</div>
+            </li>
+          </ul>
+        </div>
+
+        <div class="card-foot">
+          <a href="feedback.html" class="link-btn">View all →</a>
+        </div>
+      </article>
+
+    </section>
+
+    <!-- Detailed section: attendance table, projects, leaves, remarks -->
+    <section class="details-grid">
+      <div class="panel attendance-panel card" aria-labelledby="subject-att">
+        <h3 id="subject-att">Subject-wise Attendance</h3>
+        <table class="attendance-table">
+          <thead>
+            <tr>
+              <th scope="col">Subject</th>
+              <th scope="col">Present</th>
+              <th scope="col">Total</th>
+              <th scope="col">%</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Replace these rows dynamically -->
+            <tr>
+              <td>Mathematics</td>
+              <td>18</td>
+              <td>20</td>
+              <td>
+                <div class="progress-cell" aria-hidden="false">
+                  <div class="progress-bar" style="width:95%">95%</div>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td>Science</td>
+              <td>16</td>
+              <td>20</td>
+              <td>
+                <div class="progress-cell">
+                  <div class="progress-bar" style="width:80%">80%</div>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td>English</td>
+              <td>10</td>
+              <td>12</td>
+              <td>
+                <div class="progress-cell">
+                  <div class="progress-bar" style="width:83%">83%</div>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="panel projects-panel card" aria-labelledby="recent-proj">
+        <h3 id="recent-proj">Recent Projects</h3>
+        <ul class="recent-list">
+          <li>
+            <div class="r-title">Mentor Management System</div>
+            <div class="r-meta small">Submitted: 2026-01-25 • Marks: 85</div>
+          </li>
+          <li>
+            <div class="r-title">Science Fair Model</div>
+            <div class="r-meta small">Submitted: 2026-01-10 • Marks: 90</div>
+          </li>
+        </ul>
+        <div class="panel-foot">
+          <a class="link-btn" href="project.html">Manage projects →</a>
+        </div>
+      </div>
+
+      <div class="panel leaves-panel card" aria-labelledby="recent-leave">
+        <h3 id="recent-leave">Recent Leaves</h3>
+        <ul class="recent-list">
+          <li>
+            <div class="r-title">2026-01-18 • Medical</div>
+            <div class="r-meta small">Status: Approved</div>
+          </li>
+          <li>
+            <div class="r-title">2026-02-05 • Personal</div>
+            <div class="r-meta small">Status: Pending</div>
+          </li>
+        </ul>
+        <div class="panel-foot">
+          <a class="link-btn" href="leave.html">View leave history →</a>
+        </div>
+      </div>
+
+      <div class="panel remarks-panel card" aria-labelledby="recent-remarks">
+        <h3 id="recent-remarks">Recent Mentor Remarks</h3>
+        <ul class="remarks-compact">
+          <li>
+            <p class="remark-text">Please include references in your report.</p>
+            <p class="small">Dr. Rao • 2026-02-02</p>
+          </li>
+          <li>
+            <p class="remark-text">Turn in assignment by Friday.</p>
+            <p class="small">Ms. Priya • 2026-01-30</p>
+          </li>
+        </ul>
+        <div class="panel-foot">
+          <a class="link-btn" href="feedback.html">All remarks →</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="container">
+      <small>© 2026 Mentor Management System — All rights reserved</small>
+    </div>
+  </footer>
+
+  <!-- Small inline script to demonstrate accessibility keyboard focus for demo only -->
+  <script type="module">
+    import { apiGet, apiPost } from '../js/api.js';
+
+    let currentUser = null;
+
+    async function checkAuth() {
+      try {
+        const data = await apiGet("/auth/me");
+        if (data.role !== "student") throw new Error("Invalid role");
+        currentUser = data;
+
+        // Update profile display
+        document.querySelector(".profile-name").innerText = data.name;
+        document.querySelector(".profile-id").innerText = "ID: " + data.id;
+        document.querySelector(".avatar").innerText = data.name.split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2);
+
+        // Update welcome banner
+        document.getElementById('welcomeMsg').textContent = `👋 Welcome, ${data.name}!`;
+      } catch (e) {
+        if (e?.status === 401) {
+          window.location.href = "../login.html";
+        } else {
+          console.error("Auth check failed:", e);
+        }
+        return;
+      }
+    }
+    await checkAuth();
+
+    // Fetch mentor info
+    (async function () {
+      if (!currentUser) return;
+
+      try {
+        const data = await apiGet('/student/my-mentor');
+        // Update welcome banner mentor info
+        if (data.mentor_name && data.mentor_name !== "Not Assigned") {
+          document.getElementById('mentorInfo').textContent = `Your Mentor: ${data.mentor_name}` + (data.department ? ` (${data.department})` : '');
+        } else {
+          document.getElementById('mentorInfo').textContent = 'Mentor: Not yet assigned';
+        }
+        // Show mentor info in the remarks card
+        if (data.mentor_name && data.mentor_name !== "Not Assigned") {
+          const remarkMeta = document.querySelectorAll(".remark-meta");
+          remarkMeta.forEach(el => {
+            el.textContent = el.textContent.replace(/Dr\. Rao|Ms\. Priya/g, data.mentor_name);
+          });
+          document.querySelectorAll('.remarks-compact .small').forEach(el => {
+            el.textContent = el.textContent.replace(/Dr\. Rao|Ms\. Priya/g, data.mentor_name);
+          });
+        }
+      } catch (e) {
+        console.error("Mentor fetch error:", e);
+      }
+    })();
+
+    // Fetch attendance data
+    (async function () {
+      const userId = currentUser?.id;
+      if (!userId) return;
+
+      try {
+        const records = await apiGet(`/attendance/student/${userId}`);
+        const total = records.length;
+        const present = records.filter(r => r.status === "Present").length;
+        const pct = total > 0 ? Math.round((present / total) * 100) : 0;
+
+        // Update attendance card
+        const circleEl = document.querySelector(".circle");
+        if (circleEl) circleEl.setAttribute("stroke-dasharray", `${pct}, 100`);
+        const pctEl = document.querySelector(".percentage");
+        if (pctEl) pctEl.textContent = pct + "%";
+        const progressLabel = document.querySelector('[aria-label^="Attendance"]');
+        if (progressLabel) progressLabel.setAttribute("aria-label", `Attendance ${pct} percent`);
+
+        // Update stats
+        const statNums = document.querySelectorAll(".attendance-card .stat-num");
+        if (statNums[0]) statNums[0].textContent = `${present}/${total}`;
+      } catch (e) {
+        console.error("Attendance fetch error:", e);
+      }
+    })();
+
+    // Fetch leave data
+    (async function () {
+      const userId = currentUser?.id;
+      if (!userId) return;
+
+      try {
+        const leaves = await apiGet(`/leave/student/${userId}`);
+        const pending = leaves.filter(l => l.status === "Pending").length;
+        const approved = leaves.filter(l => l.status === "Approved").length;
+        const rejected = leaves.filter(l => l.status === "Rejected").length;
+
+        // Update leave card numbers
+        const leaveNums = document.querySelectorAll(".leave-card .leave-num");
+        if (leaveNums[0]) leaveNums[0].textContent = pending;
+        if (leaveNums[1]) leaveNums[1].textContent = approved;
+        if (leaveNums[2]) leaveNums[2].textContent = rejected;
+
+        // Update recent leaves panel
+        const leavesList = document.querySelector(".leaves-panel .recent-list");
+        if (leavesList && leaves.length > 0) {
+          leavesList.innerHTML = leaves.slice(0, 3).map(l => `
+            <li>
+              <div class="r-title">${l.start_date} • ${l.reason}</div>
+              <div class="r-meta small">Status: ${l.status}</div>
+            </li>
+          `).join("");
+        } else if (leavesList) {
+          leavesList.innerHTML = '<li><div class="r-title">No recent leaves</div></li>';
+        }
+      } catch (e) {
+        console.error("Leave fetch error:", e);
+      }
+    })();
+
+    // Fetch projects data
+    (async function () {
+      const userId = currentUser?.id;
+      if (!userId) return;
+
+      try {
+        const projects = await apiGet(`/project/student/${userId}`);
+        
+        // Update Project Card
+        const projectList = document.querySelector(".project-list");
+        if (projectList) {
+            if (projects.length > 0) {
+                projectList.innerHTML = projects.slice(0, 3).map(p => {
+                    const badgeClass = p.status === 'Evaluated' ? 'pass' : (p.status === 'Submitted' ? 'pending' : 'neutral');
+                    const marksText = p.marks != null ? `Marks: ${p.marks}/100` : `Submitted: ${p.submitted_on}`;
+                    return `
+                    <li>
+                      <div class="proj-name">${p.title}</div>
+                      <div class="proj-meta">
+                        <span class="tag ${badgeClass}">${p.status}</span>
+                        <span class="small">${marksText}</span>
+                      </div>
+                    </li>
+                    `;
+                }).join("");
+            } else {
+                projectList.innerHTML = '<li><div class="proj-name muted">No active projects</div></li>';
+            }
+        }
+
+        // Update Recent Projects Panel
+        const recentList = document.querySelector(".projects-panel .recent-list");
+        if (recentList) {
+            if (projects.length > 0) {
+                recentList.innerHTML = projects.slice(0, 3).map(p => {
+                    const marksText = p.marks != null ? p.marks : 'Pending';
+                    return `
+                    <li>
+                      <div class="r-title">${p.title}</div>
+                      <div class="r-meta small">Submitted: ${p.submitted_on || 'N/A'} • Marks: ${marksText}</div>
+                    </li>
+                    `;
+                }).join("");
+            } else {
+                recentList.innerHTML = '<li><div class="r-title muted">No recent projects</div></li>';
+            }
+        }
+      } catch (e) {
+        console.error("Project fetch error:", e);
+      }
+    })();
+
+    // Fetch remarks data
+    (async function () {
+      const userId = currentUser?.id;
+      if (!userId) return;
+
+      try {
+        const remarks = await apiGet(`/remark/student/${userId}`);
+        
+        // Update Mentor Remarks Card
+        const remarksList = document.querySelector(".remarks-list");
+        if (remarksList) {
+            if (remarks.length > 0) {
+                remarksList.innerHTML = remarks.slice(0, 3).map(r => `
+                <li>
+                  <div class="remark-text">${r.remark_text}</div>
+                  <div class="remark-meta small">Mentor: ${r.mentor_name} • ${r.date}</div>
+                </li>
+                `).join("");
+            } else {
+                remarksList.innerHTML = '<li><div class="remark-text muted">No recent remarks</div></li>';
+            }
+        }
+
+        // Update Recent Mentor Remarks Panel
+        const recentRemarksList = document.querySelector(".remarks-panel .remarks-compact");
+        if (recentRemarksList) {
+            if (remarks.length > 0) {
+                recentRemarksList.innerHTML = remarks.slice(0, 3).map(r => `
+                <li>
+                  <p class="remark-text">${r.remark_text}</p>
+                  <p class="small">${r.mentor_name} • ${r.date}</p>
+                </li>
+                `).join("");
+            } else {
+                recentRemarksList.innerHTML = '<li><p class="remark-text muted">No recent remarks</p></li>';
+            }
+        }
+      } catch (e) {
+        console.error("Remark fetch error:", e);
+      }
+    })();
+
+    // Fetch marks data
+    (async function () {
+      const userId = currentUser?.id;
+      if (!userId) return;
+
+      try {
+        const marks = await apiGet(`/mark/student/${userId}`);
+        
+        // Update Marks Summary Card
+        const marksSummary = document.querySelector(".marks-summary");
+        if (marksSummary) {
+            if (marks.length > 0) {
+                let totalPct = 0;
+                let passed = 0;
+                let backlogs = 0;
+                marks.forEach(m => {
+                    let pct = (m.marks_obtained / m.max_marks) * 100;
+                    totalPct += pct;
+                    if (pct >= 40) passed++;
+                    else backlogs++;
+                });
+                let avgPct = totalPct / marks.length;
+                let gpa = (avgPct / 10).toFixed(1);
+
+                marksSummary.innerHTML = `
+                  GPA: <strong>${gpa}</strong><br>
+                  Passed: <strong>${passed}</strong> | Backlogs: <strong class="${backlogs > 0 ? 'danger' : ''}">${backlogs}</strong>
+                `;
+            } else {
+                marksSummary.innerHTML = '<strong>No marks available yet.</strong>';
+            }
+        }
+
+        // Subject-wise Attendance table could be overloaded to show marks, but leaving as is for now
+      } catch (e) {
+        console.error("Mark fetch error:", e);
+      }
+    })();
+
+    // Logout
+    document.getElementById('logoutBtn')?.addEventListener('click', async (e) => {
+      e.preventDefault();
+      try {
+        await apiPost('/auth/logout');
+      } catch(e){}
+      window.location.href = "../login.html";
+    });
+  </script>
+
+  <script>
+    // accessibility helper (unchanged)
+    (function () {
+      function handleFirstTab(e) {
+        if (e.key === 'Tab') {
+          document.documentElement.classList.remove('no-focus-outlines');
+          window.removeEventListener('keydown', handleFirstTab);
+        }
+      }
+      document.documentElement.classList.add('no-focus-outlines');
+      window.addEventListener('keydown', handleFirstTab);
+    })();
+  </script>
+
+
+  <script src="floating-chat.js"></script>
+
+</body>
+
+</html>

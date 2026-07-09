@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Admin — Manage Students</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="students.css" />
+</head>
+
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <h1>👥 Manage Students</h1>
+      <div class="actions">
+        <a href="dashboard.html" class="nav-link">← Admin</a>
+        <a href="../mentor-module/dashboard.html" class="nav-link">Mentor View</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Add Student -->
+    <section class="card">
+      <h2>Add New Student</h2>
+      <form id="addStudentForm" class="form-grid" autocomplete="off">
+        <div>
+          <label for="name">Full Name</label>
+          <input id="name" name="name" required />
+        </div>
+
+        <div>
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" required />
+        </div>
+
+        <div>
+          <label for="roll">Roll No</label>
+          <input id="roll" name="roll" required />
+        </div>
+
+        <div>
+          <label for="branch">Branch</label>
+          <input id="branch" name="branch" value="CSE" />
+        </div>
+
+        <div>
+          <label for="year">Year</label>
+          <select id="year" name="year">
+            <option>1</option>
+            <option>2</option>
+            <option selected>3</option>
+            <option>4</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="section">Section</label>
+          <select id="section" name="section">
+            <option>CSE-A</option>
+            <option>CSE-B</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="parent_name">Parent Full Name</label>
+          <input id="parent_name" name="parent_name" required />
+        </div>
+
+        <div>
+          <label for="parent_email">Parent Email</label>
+          <input type="email" id="parent_email" name="parent_email" required />
+        </div>
+
+        <div>
+          <label for="mentorSelect">Assign Mentor (optional)</label>
+          <select id="mentorSelect" name="mentor">
+            <option value="">-- none --</option>
+            <!-- filled by JS -->
+          </select>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn primary">Add Student</button>
+          <button type="reset" class="btn ghost">Reset</button>
+          <button type="button" id="exportBtn" class="btn">Export CSV</button>
+        </div>
+      </form>
+
+      <hr style="margin: 24px 0; border: none; border-top: 1px solid #ddd;">
+      
+      <h3>Bulk Import via CSV</h3>
+      <p class="muted small" style="margin-top: 0;">Upload a CSV with columns: <code>name, email, roll_no, branch, year, section</code></p>
+      <div style="display:flex; align-items:center; gap: 10px; margin-top: 10px;">
+        <input type="file" id="csvFileInput" accept=".csv" style="width: auto; margin-top: 0;" />
+        <button type="button" id="importBtn" class="btn primary" style="width: auto; margin-top: 0;">Upload CSV</button>
+      </div>
+
+      <!-- Credentials Display Box -->
+      <div id="credentialsBox" style="display:none; margin-top:18px; padding:16px; background:#e8f5e9; border:2px solid #43a047; border-radius:10px;">
+        <h3 style="margin:0 0 8px 0; color:#2e7d32;">✅ Accounts Created — Login Credentials</h3>
+        <table style="width:100%;border-collapse:collapse; margin-bottom: 8px;">
+          <tr><th colspan="2" style="text-align:left; padding:4px 10px; border-bottom:1px solid #c8e6c9;">Student</th></tr>
+          <tr><td style="padding:4px 10px;font-weight:bold; width: 40%;">Email:</td><td id="credEmail" style="padding:4px 10px;font-family:monospace;font-size:15px;"></td></tr>
+          <tr><td style="padding:4px 10px;font-weight:bold;">Password:</td><td id="credPassword" style="padding:4px 10px;font-family:monospace;font-size:15px;color:#d32f2f;"></td></tr>
+        </table>
+        <table style="width:100%;border-collapse:collapse;">
+          <tr><th colspan="2" style="text-align:left; padding:4px 10px; border-bottom:1px solid #c8e6c9;">Parent</th></tr>
+          <tr><td style="padding:4px 10px;font-weight:bold; width: 40%;">Email:</td><td id="parentCredEmail" style="padding:4px 10px;font-family:monospace;font-size:15px;"></td></tr>
+          <tr><td style="padding:4px 10px;font-weight:bold;">Password:</td><td id="parentCredPassword" style="padding:4px 10px;font-family:monospace;font-size:15px;color:#d32f2f;"></td></tr>
+        </table>
+        <p style="margin:8px 0 0;font-size:12px;color:#555;">⚠️ Temporary passwords have been emailed. Copy them now — they won't be shown again!</p>
+      </div>
+    </section>
+
+    <!-- Search & Filters -->
+    <section class="card">
+      <h2>Search & Filters</h2>
+      <div class="filter-row">
+        <input id="search" placeholder="Search by name, roll or section" />
+        <select id="filterSection">
+          <option value="all">All sections</option>
+          <option value="CSE-A">CSE-A</option>
+          <option value="CSE-B">CSE-B</option>
+        </select>
+        <select id="filterMentor">
+          <option value="all">All mentors</option>
+          <!-- filled by JS -->
+        </select>
+        <button id="applyFilter" class="btn primary">Apply</button>
+        <button id="resetFilter" class="btn ghost">Reset</button>
+      </div>
+    </section>
+
+    <!-- Students Table -->
+    <section class="card">
+      <h2>Students List</h2>
+      <div class="table-wrap">
+        <table id="studentsTable">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Roll</th>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Branch</th>
+              <th>Year</th>
+              <th>Section</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody><!-- filled by JS --></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">© 2026 Mentor Management System — Admin</footer>
+
+  <!-- Edit / Assign Modal -->
+  <div id="editModal" class="modal" aria-hidden="true" role="dialog">
+    <div class="modal-panel">
+      <header class="modal-header">
+        <h3>Edit Student</h3><button id="closeEdit" class="modal-close">✕</button>
+      </header>
+      <div class="modal-body">
+        <form id="editForm">
+          <input type="hidden" id="editId" />
+          <div><label>Name</label><input id="editName" required /></div>
+          <div><label>Roll</label><input id="editRoll" required /></div>
+          <div><label>Section</label><select id="editSection">
+              <option>CSE-A</option>
+              <option>CSE-B</option>
+            </select></div>
+          <div><label>Mentor</label><select id="editMentor">
+              <option value="">-- none --</option>
+            </select></div>
+          <div class="modal-actions"><button type="submit" class="btn primary">Save</button><button type="button"
+              id="cancelEdit" class="btn ghost">Cancel</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { apiGet, apiPost } from '../js/api.js';
+
+    async function checkAuth() {
+      try {
+        await apiGet("/auth/me");
+      } catch (e) {
+        window.location.href = "../login.html";
+      }
+    }
+    checkAuth();
+
+    const tbody = document.querySelector('#studentsTable tbody');
+    const mentorDDOs = [document.getElementById('mentorSelect'), document.getElementById('filterMentor'), document.getElementById('editMentor')];
+
+    async function loadMentors() {
+      try {
+        const mentors = await apiGet("/admin/mentors");
+        mentorDDOs.forEach(sel => {
+          if (!sel) return;
+          const defaultTxt = sel.id === 'filterMentor' ? 'All mentors' : '-- none --';
+          sel.innerHTML = `<option value="${sel.id === 'filterMentor' ? 'all' : ''}">${defaultTxt}</option>`;
+          mentors.forEach(m => {
+            const opt = document.createElement('option');
+            opt.value = m.id;
+            opt.textContent = m.name + " (" + m.department + ")";
+            sel.appendChild(opt);
+          });
+        });
+      } catch (e) {
+        console.error("Failed to load mentors:", e);
+      }
+    }
+
+    function escapeHtml(s=''){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
+
+    function renderTableFromBackend(students) {
+      tbody.innerHTML = '';
+      if(students.length === 0){
+        tbody.innerHTML = '<tr><td colspan="8" class="muted">No students found</td></tr>';
+        return;
+      }
+      students.forEach(s => {
+        const tr = document.createElement('tr');
+        tr.dataset.id = s.id;
+        tr.innerHTML = `<td>${s.id}</td><td>${escapeHtml(s.roll_no)}</td><td>${escapeHtml(s.name)}</td><td>${escapeHtml(s.email||'—')}</td><td>${escapeHtml(s.branch)}</td><td>${escapeHtml(s.year)}</td><td>${escapeHtml(s.section)}</td>
+        <td>
+          <button class="btn small edit">Edit</button>
+          <button class="btn small delete">Delete</button>
+        </td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function loadStudents() {
+      try {
+        const students = await apiGet("/admin/students");
+        renderTableFromBackend(students);
+      } catch (e) {
+        console.error("Failed to load students:", e);
+      }
+    }
+
+    document.getElementById('addStudentForm').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const emailVal = document.getElementById('email').value.trim();
+      const payload = {
+        name: document.getElementById('name').value.trim(),
+        email: emailVal,
+        roll_no: document.getElementById('roll').value.trim(),
+        branch: document.getElementById('branch').value.trim(),
+        year: document.getElementById('year').value,
+        section: document.getElementById('section').value,
+        parent_name: document.getElementById('parent_name').value.trim(),
+        parent_email: document.getElementById('parent_email').value.trim()
+      };
+
+      try {
+        const data = await apiPost("/admin/add-student", payload);
+
+        // Show credentials box
+        const credBox = document.getElementById('credentialsBox');
+        document.getElementById('credEmail').textContent = emailVal;
+        document.getElementById('credPassword').textContent = data.temporary_password || 'N/A';
+        document.getElementById('parentCredEmail').textContent = data.parent_email || 'N/A';
+        document.getElementById('parentCredPassword').textContent = data.parent_temporary_password || 'N/A';
+        credBox.style.display = 'block';
+
+        alert(
+          `✅ ${data.message}\n\n` +
+          `[Student]\nEmail: ${emailVal}\nPassword: ${data.temporary_password}\n\n` +
+          `[Parent]\nEmail: ${data.parent_email}\nPassword: ${data.parent_temporary_password}\n\n` +
+          `⚠️ Copy these passwords!`
+        );
+
+        loadStudents();
+        this.reset();
+      } catch (error) {
+        alert(error.message || "Error adding student");
+      }
+    });
+
+    document.getElementById('exportBtn').addEventListener('click', async () => {
+      try {
+        const students = await apiGet("/admin/students");
+        if(students.length === 0){ alert('No students to export'); return; }
+        const csvEscape = s => `"${String(s||'').replace(/"/g,'""')}"`;
+        const lines = [['roll_no','name','email','branch','year','section'].join(',')].concat(
+          students.map(s => [csvEscape(s.roll_no), csvEscape(s.name), csvEscape(s.email), csvEscape(s.branch), csvEscape(s.year), csvEscape(s.section)].join(','))
+        );
+        
+        const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = 'students.csv'; document.body.appendChild(a); a.click();
+        setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 300);
+      } catch(e) {
+        alert("Failed to export: " + e.message);
+      }
+    });
+
+    document.getElementById('importBtn').addEventListener('click', async () => {
+      const fileInput = document.getElementById('csvFileInput');
+      if (!fileInput.files || fileInput.files.length === 0) {
+        alert("Please select a CSV file first.");
+        return;
+      }
+      
+      const formData = new FormData();
+      formData.append("file", fileInput.files[0]);
+      
+      try {
+        const data = await apiPost("/admin/add-students-csv", formData);
+        let msg = data.message + "\n";
+        if (data.errors && data.errors.length > 0) {
+           msg += "\nErrors/Skipped:\n" + data.errors.join("\n");
+        }
+        alert(msg);
+        
+        fileInput.value = ""; // clear
+        loadStudents();
+      } catch (e) {
+        alert("Upload Error: " + (e.data?.detail || e.message));
+      }
+    });
+
+    loadMentors();
+    loadStudents();
+  </script>
+
+</body>
+
+</html>

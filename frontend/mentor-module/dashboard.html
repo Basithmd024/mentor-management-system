@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Mentor Dashboard</title>
+
+  <!-- VERY IMPORTANT -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <h1>👨‍🏫 Mentor Dashboard</h1>
+      <a href="#" class="logout" id="logoutBtn">Logout</a>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- Welcome Banner -->
+    <section class="card" style="background:linear-gradient(135deg,#1e3c72,#2a5298);color:#fff;padding:28px 32px;margin-bottom:24px;">
+      <h2 id="welcomeMsg" style="margin:0 0 6px 0;font-size:1.7rem;">👨‍🏫 Welcome!</h2>
+      <p style="margin:0;font-size:1.05rem;opacity:0.9;">Mentor Dashboard — manage your students, attendance, and leave requests</p>
+    </section>
+
+    <!-- SUMMARY -->
+    <section class="summary-grid">
+
+      <div class="card">
+        <h3>Assigned Students</h3>
+        <p class="big">28</p>
+      </div>
+
+      <div class="card">
+        <h3>Average Attendance</h3>
+        <p class="big">—</p>
+      </div>
+
+      <div class="card">
+        <h3>Pending Leaves</h3>
+        <p class="big warning">4</p>
+      </div>
+
+      <div class="card">
+        <h3>Pending Projects</h3>
+        <p class="big danger">—</p>
+      </div>
+
+    </section>
+
+    <!-- QUICK LINKS -->
+    <section class="card">
+      <h2>Quick Actions</h2>
+
+      <div class="actions-grid">
+        <a href="students.html">👥 Students</a>
+        <a href="attendance.html">📝 Attendance</a>
+        <a href="projects.html">📂 Projects</a>
+        <a href="leave-management.html">✉️ Leaves</a>
+        <a href="chat.html">🗨️ Messages</a>
+        <a href="remarks.html">💬 Remarks</a>
+        <a href="profile.html">👤 Profile</a>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    © 2026 Mentor Management System
+  </footer>
+
+</body>
+<script type="module">
+  import { apiGet, apiPost } from '../js/api.js';
+
+  let currentUser = null;
+
+  async function checkAuth() {
+    try {
+      const data = await apiGet("/auth/me");
+      if (data.role !== "mentor") throw new Error("Invalid role");
+      currentUser = data;
+
+      // Update welcome banner with mentor name
+      document.getElementById('welcomeMsg').textContent = `👨‍🏫 Welcome, ${data.name}!`;
+      return true;
+    } catch (e) {
+      if (e?.status === 401) {
+        window.location.href = "../login.html";
+      } else {
+        console.error("Auth check failed:", e);
+      }
+      return false;
+    }
+  }
+  if (!(await checkAuth())) {
+    throw new Error("Auth guard blocked dashboard init");
+  }
+
+  // Fetch assigned students and leaves
+  (async function () {
+    if (!currentUser) return;
+    const bigEls = document.querySelectorAll(".big");
+    try {
+      const ObjectStudents = await apiGet('/mentor/my-students');
+      if (bigEls[0]) bigEls[0].textContent = ObjectStudents.length;
+    } catch (e) {
+      console.error("Failed to load students:", e);
+    }
+    try {
+      const leaves = await apiGet('/mentor/leaves');
+      const pending = leaves.filter(l => l.status === 'Pending').length;
+      if (bigEls[2]) bigEls[2].textContent = pending;
+    } catch (e) {
+      console.error("Failed to load leaves:", e);
+    }
+    try {
+      const projects = await apiGet('/project/mentor');
+      const pendingProjects = projects.filter(p => p.status === 'Pending' || p.status === 'Submitted').length;
+      if (bigEls[3]) bigEls[3].textContent = pendingProjects;
+    } catch (e) {
+      console.error("Failed to load projects:", e);
+    }
+  })();
+
+
+  // Logout
+  document.getElementById('logoutBtn')?.addEventListener('click', async (e) => {
+    e.preventDefault();
+    try {
+      await apiPost('/auth/logout');
+    } catch(e){}
+    window.location.href = "../login.html";
+  });
+</script>
+
+</html>
+.

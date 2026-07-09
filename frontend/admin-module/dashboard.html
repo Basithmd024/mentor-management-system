@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Admin Dashboard | Mentor Management</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="dashboard.css" />
+</head>
+
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <h1>🧑‍💼 Admin Dashboard</h1>
+      <div class="top-right">
+        <a href="../mentor-module/dashboard.html" class="nav-link">Mentor View</a>
+        <a href="#" class="logout" id="logoutBtn">Logout</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="summary-grid">
+      <article class="card">
+        <h3>Total Students</h3>
+        <p class="big" id="admTotalStudents">28</p>
+      </article>
+
+      <article class="card">
+        <h3>Total Mentors</h3>
+        <p class="big" id="admTotalMentors">6</p>
+      </article>
+
+      <article class="card">
+        <h3>Pending Assignments</h3>
+        <p class="big warning" id="admPendingAssign">3</p>
+      </article>
+
+      <article class="card">
+        <h3>Recent Activities</h3>
+        <p class="muted small">Last: Assigned mentor to STU105</p>
+      </article>
+    </section>
+
+    <section class="card actions">
+      <h2>Quick Admin Actions</h2>
+      <div class="actions-grid">
+        <a href="students.html" class="action-btn">👥 Manage Students</a>
+        <a href="parents.html" class="action-btn">👪 Manage Parents</a>
+        <a href="mentors.html" class="action-btn">👨‍🏫 Manage Mentors</a>
+        <a href="assign.html" class="action-btn">🧩 Assign Mentors</a>
+        <a href="departments.html" class="action-btn">🏷️ Manage Departments</a>
+        <a href="courses.html" class="action-btn">📚 Manage Courses</a>
+        <a href="../mentor-module/attendance-report.html" class="action-btn">📊 Attendance Reports</a>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Recent Student Additions</h2>
+      <div class="recent-list" id="recentList">
+        <!-- filled by JS -->
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    © 2026 Mentor Management System — Admin
+  </footer>
+
+  <script type="module">
+    import { apiGet, apiPost } from '../js/api.js';
+
+    async function checkAuth() {
+      try {
+        const me = await apiGet("/auth/me");
+        if (me.role !== "admin") throw new Error("Invalid role");
+        return true;
+      } catch (e) {
+        if (e?.status === 401) {
+          window.location.href = "../login.html";
+        } else {
+          console.error("Auth check failed:", e);
+        }
+        return false;
+      }
+    }
+    if (!(await checkAuth())) {
+      throw new Error("Auth guard blocked dashboard init");
+    }
+
+    /* Dashboard small demo: load actual dashboard data from backend */
+    (async function () {
+      try {
+        const [students, mentors] = await Promise.all([
+          apiGet("/admin/students"),
+          apiGet("/admin/mentors")
+        ]);
+
+        document.getElementById('admTotalStudents').textContent = students.length || 0;
+        document.getElementById('admTotalMentors').textContent = mentors.length || 0;
+
+        // Note: API does not return mentor assignment info per student
+        // so we can't calculate pending assignments here
+        document.getElementById('admPendingAssign').textContent = '—';
+        const recent = students.slice(-5).reverse();
+        const recentList = document.getElementById('recentList');
+        recentList.innerHTML = recent.length ? recent.map(r => `<div class="recent-item">${r.roll_no} — ${r.name}</div>`).join('') : '<div class="muted">No recent additions</div>';
+      } catch (e) {
+        console.error("Dashboard error", e);
+      }
+
+      // Logout
+      document.getElementById('logoutBtn')?.addEventListener('click', async (e) => {
+        e.preventDefault();
+        try {
+          await apiPost('/auth/logout');
+        } catch(e){}
+        window.location.href = "../login.html";
+      });
+    })();
+  </script>
+
+</body>
+
+</html>

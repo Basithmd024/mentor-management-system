@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Assigned Students | Mentor Module</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="students.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <h1>👥 Assigned Students</h1>
+    <a href="dashboard.html" class="back-link">← Dashboard</a>
+  </div>
+</header>
+
+<main class="container">
+  <section class="summary">
+    <div class="card">
+      <h3>Total Students</h3>
+      <p class="big" id="totalCount">0</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Student List</h2>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Roll No</th>
+            <th>Name</th>
+            <th>Branch</th>
+            <th>Year</th>
+            <th>Section</th>
+          </tr>
+        </thead>
+        <tbody id="studentsTbody">
+          <tr><td colspan="5" class="muted">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  © 2026 Mentor Management System
+</footer>
+
+<script type="module">
+  import { apiGet } from '../js/api.js';
+
+  try {
+    const me = await apiGet("/auth/me");
+    if(me.role !== "mentor") throw new Error("Not a mentor");
+  } catch(e) {
+    window.location.href = "../login.html";
+  }
+
+  try {
+    const students = await apiGet("/mentor/my-students");
+    document.getElementById('totalCount').textContent = students.length;
+    const tbody = document.getElementById('studentsTbody');
+
+    if(students.length === 0){
+      tbody.innerHTML = '<tr><td colspan="5" class="muted">No students assigned</td></tr>';
+    } else {
+      tbody.innerHTML = students.map(s => `
+        <tr>
+          <td>${s.roll || '—'}</td>
+          <td>${s.name}</td>
+          <td>${s.branch || '—'}</td>
+          <td>${s.year || '—'}</td>
+          <td>${s.section || '—'}</td>
+        </tr>
+      `).join('');
+    }
+  } catch(e) {
+    console.error("Failed to load students:", e);
+    document.getElementById('studentsTbody').innerHTML = '<tr><td colspan="5" class="muted">Error loading students</td></tr>';
+  }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Mentor Feedback | Mentor Management System</title>
+  <link rel="stylesheet" href="feedback.css">
+</head>
+<body>
+
+  <header class="topbar" role="banner">
+    <div class="topbar-inner">
+      <a href="dashboard.html" class="brand" aria-label="Go to dashboard">
+        <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" fill="#fff"></rect></svg>
+        <span class="brand-text">Mentor Management</span>
+      </a>
+      <nav class="top-actions" aria-label="Top actions">
+        <a href="chat.html" class="link-btn">Open Chat</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" role="main">
+    <div class="page-header">
+      <h1>Mentor Feedback</h1>
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="dashboard.html">Home</a></li>
+          <li aria-current="page">Mentor Feedback</li>
+        </ol>
+      </nav>
+    </div>
+
+    <section class="card summary">
+      <h2>Overview</h2>
+      <p class="muted">Latest remarks and performance suggestions from mentors. Use filters to find past remarks by date, mentor, or subject.</p>
+      <div class="filters">
+        <input type="text" id="filterText" placeholder="Search remarks (keyword, mentor, subject)">
+        <select id="filterByMentor">
+          <option value="">All Mentors</option>
+          <option>Dr. Rao</option>
+          <option>Ms. Priya</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="card remarks-list" aria-live="polite">
+      <!-- Example remark items (replace dynamically from backend) -->
+      <article class="remark">
+        <div class="remark-head">
+          <div>
+            <div class="remark-mentor">Dr. Rao <span class="small">• Mentor</span></div>
+            <div class="remark-meta small">2026-02-02 • Project: Mentor Management System</div>
+          </div>
+          <div class="remark-actions">
+            <button class="action-btn" aria-label="Mark as read">Mark read</button>
+          </div>
+        </div>
+        <p class="remark-body">Good progress on architecture. Improve documentation and add test cases for all modules.</p>
+      </article>
+
+      <article class="remark">
+        <div class="remark-head">
+          <div>
+            <div class="remark-mentor">Ms. Priya <span class="small">• Mentor</span></div>
+            <div class="remark-meta small">2026-01-30 • Subject: English</div>
+          </div>
+          <div class="remark-actions">
+            <button class="action-btn" aria-label="Mark as read">Mark read</button>
+          </div>
+        </div>
+        <p class="remark-body">Attendance is improving, but assignment submission is delayed. Please submit pending assignments.</p>
+      </article>
+    </section>
+
+    <section class="card history">
+      <h3>All Remarks</h3>
+      <table>
+        <caption class="visually-hidden">Mentor remarks history</caption>
+        <thead>
+          <tr><th>Mentor</th><th>Subject / Project</th><th>Date</th><th>Remark</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Dr. Rao</td><td>Mentor Management System</td><td>2026-02-02</td><td>Improve docs & tests</td></tr>
+          <tr><td>Ms. Priya</td><td>English</td><td>2026-01-30</td><td>Submit assignments</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="container"><small>© 2026 Mentor Management System</small></div>
+  </footer>
+
+  <!-- Optional: small client-side filter logic for demo (frontend-only) -->
+  <script>
+    (function(){
+      const filterText = document.getElementById('filterText');
+      filterText?.addEventListener('input', (e) => {
+        const q = e.target.value.toLowerCase();
+        document.querySelectorAll('.remark').forEach(r => {
+          const txt = r.textContent.toLowerCase();
+          r.style.display = txt.includes(q) ? '' : 'none';
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
+

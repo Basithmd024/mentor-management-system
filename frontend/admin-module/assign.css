@@ -1,0 +1,70 @@
+/* assign-mentor.css
+   Matches dashboard/mentors styles: gradient topbar, white cards, shadows, blue accents
+*/
+
+/* base */
+* { box-sizing: border-box; margin:0; padding:0; font-family: "Segoe UI", sans-serif; }
+body { background:#f4f6fb; color:#0f172a; min-height:100vh; -webkit-font-smoothing:antialiased; }
+
+/* topbar */
+.topbar { background: linear-gradient(90deg,#0f172a,#1e3c72); color:white; }
+.topbar-inner { max-width:1200px; margin:auto; padding:14px 20px; display:flex; justify-content:space-between; align-items:center; }
+.top-right a { color:#e6eefc; margin-left:12px; text-decoration:none; font-weight:600; }
+
+/* container & layout */
+.container { max-width:1200px; margin:20px auto; padding:0 20px; }
+.card { background:white; border-radius:12px; padding:18px; box-shadow:0 10px 30px rgba(2,6,23,0.06); margin-bottom:18px; }
+.grid-two { display:grid; grid-template-columns: 1fr 320px; gap:18px; align-items:start; }
+
+/* controls */
+.controls-row { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+.left-controls { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.right-controls { display:flex; gap:10px; align-items:center; }
+
+/* buttons and file label */
+.action-btn { display:inline-block; background:#eef2ff; color:#1e3c72; padding:10px 12px; border-radius:8px; text-decoration:none; font-weight:700; border:none; cursor:pointer; }
+.action-btn:hover { opacity:0.95; }
+.danger-btn { background:#dc2626; color:#fff; padding:8px 10px; border-radius:8px; border:none; font-weight:700; cursor:pointer; }
+.file-upload { display:inline-block; background:#fff; border:1px dashed #cbd5e1; padding:8px 10px; border-radius:8px; cursor:pointer; font-weight:600; color:#1e3c72; }
+.file-upload input { display:none; }
+
+/* list top */
+.list-top { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:8px; flex-wrap:wrap; }
+.assign-controls { display:flex; gap:8px; align-items:center; }
+
+/* table */
+.table-wrapper { overflow:auto; margin-top:8px; }
+.data-table { width:100%; border-collapse:collapse; min-width:760px; }
+.data-table thead th { position:sticky; top:0; background:#eef2ff; color:#1e3c72; padding:12px; text-align:left; font-weight:700; border-bottom:1px solid #e6edf9; }
+.data-table tbody td { padding:12px; border-bottom:1px solid #eef2f7; vertical-align:middle; font-size:14px; }
+.data-table tbody tr:hover { background:#fbfcff; }
+.data-table th:first-child, .data-table td:first-child { width:44px; text-align:center; }
+
+/* mentor list aside */
+.mentors-list { display:flex; flex-direction:column; gap:10px; margin-top:10px; max-height:320px; overflow:auto; }
+.mentor-item { padding:10px; border-radius:8px; background:#fff; box-shadow:0 6px 18px rgba(2,6,23,0.04); }
+.m-name { font-weight:700; color:#0f172a; }
+.m-meta { color:#6b7280; font-size:13px; }
+
+/* summary */
+.summary { margin-top:8px; color:#475569; }
+.summary div { margin-bottom:6px; }
+
+/* pager & responsive */
+.pager-row { display:flex; justify-content:space-between; align-items:center; margin-top:12px; gap:12px; flex-wrap:wrap; }
+.pager-controls { display:flex; gap:8px; align-items:center; }
+
+/* modal, not used here but keep consistent styles if needed later */
+.modal { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; visibility:hidden; opacity:0; transition:opacity .15s ease; z-index:60; }
+.modal.open { visibility:visible; opacity:1; }
+.modal::before { content:''; position:absolute; inset:0; background:rgba(2,6,23,0.45); }
+
+/* small utilities */
+.muted { color:#6b7280; text-align:center; padding:12px; }
+
+/* responsive */
+@media (max-width:1000px){
+  .grid-two { grid-template-columns:1fr; }
+  .data-table { min-width:0; }
+}
+

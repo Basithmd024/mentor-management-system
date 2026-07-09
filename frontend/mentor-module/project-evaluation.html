@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Project Evaluation | Mentor Module</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="project-evaluation.css" />
+</head>
+<body>
+  <header class="topbar" role="banner">
+    <div class="topbar-inner">
+      <h1>🧾 Project Evaluation</h1>
+      <nav class="top-actions">
+        <a class="back-link" href="projects.html">← Back to Projects</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" role="main">
+
+    <!-- Selected project summary (click row in projects list to open here or via query param) -->
+    <section class="card" id="projectSummary" aria-live="polite">
+      <h2>Selected Submission</h2>
+      <div class="summary-grid">
+        <div>
+          <p class="muted">Project ID</p>
+          <p id="ps-id" class="bold">PRJ001</p>
+        </div>
+        <div>
+          <p class="muted">Student</p>
+          <p id="ps-student" class="bold">Rahul Kumar (STU101)</p>
+        </div>
+        <div>
+          <p class="muted">Title</p>
+          <p id="ps-title" class="bold">Mentor Management System</p>
+        </div>
+        <div>
+          <p class="muted">Submitted On</p>
+          <p id="ps-date" class="bold">2026-02-02</p>
+        </div>
+      </div>
+      <div class="summary-actions">
+        <a id="downloadFile" href="#" class="link-btn" download>Download File</a>
+        <button id="openRubric" class="btn">Open Rubric</button>
+      </div>
+    </section>
+
+    <!-- Evaluation form with rubric -->
+    <section class="card" id="evaluationCard" aria-labelledby="evalHeading">
+      <h2 id="evalHeading">Evaluate Submission</h2>
+
+      <form id="evalForm" class="eval-form" novalidate>
+
+        <!-- Rubric table -->
+        <div class="rubric">
+          <h3 class="muted">Rubric (weights are out of 100)</h3>
+          <table class="rubric-table" aria-describedby="rubric-desc">
+            <caption id="rubric-desc" class="visually-hidden">Rubric categories and weights</caption>
+            <thead>
+              <tr>
+                <th>Criteria</th>
+                <th>Max Marks</th>
+                <th>Your Score</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Functionality</td>
+                <td class="max">40</td>
+                <td><input type="number" class="score" name="func" min="0" max="40" required aria-label="Functionality score"></td>
+                <td><input type="text" name="funcNote" placeholder="Optional note"></td>
+              </tr>
+              <tr>
+                <td>Code Quality</td>
+                <td class="max">20</td>
+                <td><input type="number" class="score" name="code" min="0" max="20" required aria-label="Code quality score"></td>
+                <td><input type="text" name="codeNote" placeholder="Optional note"></td>
+              </tr>
+              <tr>
+                <td>Documentation</td>
+                <td class="max">15</td>
+                <td><input type="number" class="score" name="doc" min="0" max="15" required aria-label="Documentation score"></td>
+                <td><input type="text" name="docNote" placeholder="Optional note"></td>
+              </tr>
+              <tr>
+                <td>Presentation</td>
+                <td class="max">10</td>
+                <td><input type="number" class="score" name="pres" min="0" max="10" required aria-label="Presentation score"></td>
+                <td><input type="text" name="presNote" placeholder="Optional note"></td>
+              </tr>
+              <tr>
+                <td>Innovation</td>
+                <td class="max">15</td>
+                <td><input type="number" class="score" name="innov" min="0" max="15" required aria-label="Innovation score"></td>
+                <td><input type="text" name="innovNote" placeholder="Optional note"></td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr>
+                <th>Total</th>
+                <th>100</th>
+                <th><input id="totalScore" type="number" readonly aria-label="Total score"></th>
+                <th id="grade" class="muted">Grade will appear here</th>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- Feedback and upload -->
+        <div class="form-row">
+          <label for="overallFeedback">Overall Feedback (required)</label>
+          <textarea id="overallFeedback" rows="4" required placeholder="Enter detailed feedback"></textarea>
+        </div>
+
+        <div class="form-row">
+          <label for="evalFile">Attach evaluation file (optional)</label>
+          <input id="evalFile" type="file" />
+          <div id="evalFilePreview" class="small muted"></div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn primary">Submit Evaluation</button>
+          <button type="button" id="saveDraft" class="btn ghost">Save Draft</button>
+          <button type="button" id="clearForm" class="btn">Clear</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Evaluation history for this project -->
+    <section class="card" id="historyCard" aria-labelledby="historyHeading">
+      <h2 id="historyHeading">Evaluation History</h2>
+      <div class="history-wrap">
+        <table class="history-table">
+          <thead>
+            <tr><th>Date</th><th>Mentor</th><th>Marks</th><th>Feedback</th><th>Attachment</th></tr>
+          </thead>
+          <tbody id="historyTbody">
+            <!-- example historic row -->
+            <tr>
+              <td>2026-02-03</td>
+              <td>Dr. Rao</td>
+              <td>82</td>
+              <td>Good architecture; improve tests.</td>
+              <td><a href="#" download>eval_notes.pdf</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer" role="contentinfo">
+    <div class="container"><small>© 2026 Mentor Management System</small></div>
+  </footer>
+
+  <!-- OPTIONAL: Rubric modal for full screen explanation -->
+  <div id="rubricModal" class="modal" aria-hidden="true" role="dialog" aria-labelledby="rubricTitle">
+    <div class="modal-panel">
+      <header class="modal-header">
+        <h3 id="rubricTitle">Rubric Details</h3>
+        <button id="closeRubric" class="modal-close" aria-label="Close rubric">✕</button>
+      </header>
+      <div class="modal-body">
+        <p><strong>Functionality (40):</strong> Does the project meet the requirements? Are core features working?</p>
+        <p><strong>Code Quality (20):</strong> Readability, structure, comments, modularity.</p>
+        <p><strong>Documentation (15):</strong> README clarity, setup steps, API docs.</p>
+        <p><strong>Presentation (10):</strong> Demo clarity, slides, explanation.</p>
+        <p><strong>Innovation (15):</strong> Novelty, creative problem solving.</p>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* Project Evaluation JS (dependency-free)
+   - auto total & grade
+   - validation
+   - save draft (localStorage demo)
+   - submit (frontend demo; replace with server POST)
+   - file preview
+   - rubric modal open/close
+*/
+(function(){
+  const qs = sel => document.querySelector(sel);
+  const qsa = sel => Array.from(document.querySelectorAll(sel));
+
+  // Elements
+  const scoreInputs = qsa('.score');
+  const totalScore = qs('#totalScore');
+  const gradeEl = qs('#grade');
+  const evalForm = qs('#evalForm');
+  const overallFeedback = qs('#overallFeedback');
+  const evalFile = qs('#evalFile');
+  const evalFilePreview = qs('#evalFilePreview');
+  const saveDraftBtn = qs('#saveDraft');
+  const clearBtn = qs('#clearForm');
+
+  const rubricModal = qs('#rubricModal');
+  const openRubricBtn = qs('#openRubric');
+  const closeRubricBtn = qs('#closeRubric');
+
+  // compute total and grade
+  function computeTotal(){
+    let sum = 0;
+    let valid = true;
+    scoreInputs.forEach(input => {
+      const v = Number(input.value);
+      const max = Number(input.max);
+      if(input.value === '') { valid = false; }
+      if(!Number.isFinite(v) || v < 0) valid = false;
+      if(v > max) {
+        // clamp visually but still show validation
+        input.value = max;
+      }
+      sum += (Number(input.value) || 0);
+    });
+    totalScore.value = sum;
+    // grade mapping (example)
+    let grade = 'F';
+    if(sum >= 90) grade = 'A+';
+    else if(sum >= 80) grade = 'A';
+    else if(sum >= 70) grade = 'B';
+    else if(sum >= 60) grade = 'C';
+    else grade = 'Needs Improvement';
+    gradeEl.textContent = grade;
+    return {sum, valid};
+  }
+
+  // live compute
+  scoreInputs.forEach(inp => inp.addEventListener('input', computeTotal));
+
+  // file preview
+  evalFile.addEventListener('change', function(){
+    const f = evalFile.files[0];
+    if(!f) { evalFilePreview.textContent = ''; return; }
+    evalFilePreview.textContent = f.name + ' — ' + Math.round(f.size/1024) + ' KB';
+  });
+
+  // save draft to localStorage (demo)
+  saveDraftBtn.addEventListener('click', function(){
+    const obj = gatherForm();
+    localStorage.setItem('evalDraft_'+(document.getElementById('ps-id')?.textContent||'unknown'), JSON.stringify(obj));
+    showToast('Draft saved locally');
+  });
+
+  // clear form
+  clearBtn.addEventListener('click', function(){
+    if(!confirm('Clear all fields?')) return;
+    evalForm.reset();
+    computeTotal();
+    evalFilePreview.textContent = '';
+    localStorage.removeItem('evalDraft_'+(document.getElementById('ps-id')?.textContent||'unknown'));
+  });
+
+  // gather form data
+  function gatherForm(){
+    const scores = {};
+    qsa('tbody .score').forEach(inp => { scores[inp.name] = inp.value; });
+    const notes = {};
+    qsa('tbody input[type="text"]').forEach(inp => { notes[inp.name] = inp.value; });
+    return {
+      projectId: document.getElementById('ps-id').textContent,
+      student: document.getElementById('ps-student').textContent,
+      title: document.getElementById('ps-title').textContent,
+      date: document.getElementById('ps-date').textContent,
+      scores,
+      notes,
+      total: totalScore.value,
+      grade: gradeEl.textContent,
+      feedback: overallFeedback.value,
+      filename: evalFile.files[0] ? evalFile.files[0].name : null,
+      savedAt: new Date().toISOString()
+    };
+  }
+
+  // submit (frontend demo)
+  evalForm.addEventListener('submit', function(e){
+    e.preventDefault();
+    const {sum, valid} = computeTotal();
+    if(!valid){ alert('Please fill all rubric scores with valid numbers.'); return; }
+    if(!overallFeedback.value.trim()){ alert('Overall feedback is required.'); overallFeedback.focus(); return; }
+    const data = gatherForm();
+    // demo: append to history table
+    appendHistoryRow({
+      date: new Date().toISOString().split('T')[0],
+      mentor: 'You',
+      marks: data.total,
+      feedback: data.feedback,
+      file: data.filename
+    });
+    // reset draft
+    localStorage.removeItem('evalDraft_'+data.projectId);
+    showToast('Evaluation submitted (demo). In production, send to server.');
+    // OPTIONAL: mark project status updated in projects list via server
+  });
+
+  // append history row
+  function appendHistoryRow(r){
+    const tbody = qs('#historyTbody');
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${r.date}</td><td>${r.mentor}</td><td>${r.marks}</td><td>${r.feedback}</td><td>${r.file ? '<a href="#">'+r.file+'</a>' : '—'}</td>`;
+    tbody.insertBefore(tr, tbody.firstChild);
+  }
+
+  // toast
+  function showToast(text){
+    const tmp = document.createElement('div'); tmp.className='toast'; tmp.textContent = text; document.body.appendChild(tmp);
+    setTimeout(()=>tmp.classList.add('visible'), 10);
+    setTimeout(()=>{ tmp.classList.remove('visible'); setTimeout(()=>tmp.remove(),300); }, 2200);
+  }
+
+  // rubric modal open/close
+  openRubricBtn.addEventListener('click', function(){
+    rubricModal.style.display = 'flex';
+    rubricModal.setAttribute('aria-hidden','false');
+  });
+  closeRubricBtn.addEventListener('click', function(){
+    rubricModal.style.display = 'none';
+    rubricModal.setAttribute('aria-hidden','true');
+  });
+  rubricModal.addEventListener('click', function(e){
+    if(e.target === rubricModal) { rubricModal.style.display='none'; rubricModal.setAttribute('aria-hidden','true'); }
+  });
+  window.addEventListener('keydown', function(e){ if(e.key === 'Escape' && rubricModal.style.display === 'flex') { rubricModal.style.display='none'; rubricModal.setAttribute('aria-hidden','true'); }});
+
+  // try load draft if exists
+  (function loadDraft(){
+    const pid = document.getElementById('ps-id')?.textContent || 'unknown';
+    const raw = localStorage.getItem('evalDraft_'+pid);
+    if(!raw) return;
+    if(confirm('A saved draft exists for this project. Load it?')){
+      try{
+        const obj = JSON.parse(raw);
+        // populate scores
+        for(const [k,v] of Object.entries(obj.scores||{})){
+          const inp = document.querySelector('.score[name="'+k+'"]');
+          if(inp) inp.value = v;
+        }
+        for(const [k,v] of Object.entries(obj.notes||{})){
+          const inp = document.querySelector('input[name="'+k+'"]');
+          if(inp) inp.value = v;
+        }
+        overallFeedback.value = obj.feedback || '';
+        computeTotal();
+        if(obj.filename) evalFilePreview.textContent = obj.filename + ' (from draft)';
+      }catch(e){ console.error('load draft', e); }
+    }
+  })();
+
+  // initial compute
+  computeTotal();
+
+})();
+</script>
+

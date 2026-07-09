@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+.venv_cursor/
+.tmp_venv/
+.pytest_cache/
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+backend.log
+frontend.log
+
+# Environment
+.env
+cookies.txt
+
+# IDE
+.vscode/
+.sixth/
+
+# OS
+.DS_Store
+
+# Build artifacts
+*.zip
+*.docx
+*.pdf
+
+# Generated docs
+DOCUMENTATION.html
+DOCUMENTATION.md
+DOCUMENTATION_COMPACT.md
+diff_output_csrf.txt
+generate_*.py

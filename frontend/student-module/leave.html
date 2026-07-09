@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Leave Management | Mentor Management System</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="leave.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <h2>📝 Leave Management</h2>
+    <a href="dashboard.html" class="back-link">← Back to Dashboard</a>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- Apply Leave -->
+  <section class="card">
+    <h3>Apply for Leave</h3>
+    <form class="leave-form" id="leaveForm">
+      <div class="grid">
+        <div class="form-group">
+          <label for="fromDate">From</label>
+          <input type="date" id="fromDate" required />
+        </div>
+        <div class="form-group">
+          <label for="toDate">To</label>
+          <input type="date" id="toDate" required />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="reason">Reason</label>
+        <textarea id="reason" rows="3" placeholder="Brief reason for leave" required></textarea>
+      </div>
+      <button type="submit" class="btn">Submit Leave</button>
+    </form>
+  </section>
+
+  <!-- Leave History -->
+  <section class="card">
+    <h3>Leave History</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>From</th>
+          <th>To</th>
+          <th>Reason</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="leaveTbody">
+        <tr><td colspan="4" class="muted">Loading...</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+</main>
+
+<footer class="footer">
+  © 2026 Mentor Management System
+</footer>
+
+<script type="module">
+  import { apiGet, apiPost } from '../js/api.js';
+
+  let currentUser = null;
+  try {
+    currentUser = await apiGet("/auth/me");
+    if(currentUser.role !== "student") throw new Error("Not a student");
+  } catch(e) {
+    if (e?.status === 401) {
+      window.location.href = "../login.html";
+    } else {
+      console.error("Auth check failed:", e);
+    }
+  }
+
+  async function loadLeaves(){
+    try {
+      const leaves = await apiGet(`/leave/student/${currentUser.id}`);
+      const tbody = document.getElementById('leaveTbody');
+      if(leaves.length === 0){
+        tbody.innerHTML = '<tr><td colspan="4" class="muted">No leave records</td></tr>';
+      } else {
+        tbody.innerHTML = leaves.map(l => {
+          const statusClass = l.status === 'Approved' ? 'approved' : l.status === 'Rejected' ? 'rejected' : 'pending';
+          return `
+            <tr>
+              <td>${l.start_date}</td>
+              <td>${l.end_date}</td>
+              <td>${l.reason}</td>
+              <td><span class="badge ${statusClass}">${l.status}</span></td>
+            </tr>
+          `;
+        }).join('');
+      }
+    } catch(e){
+      console.error("Leave fetch error:", e);
+    }
+  }
+
+  await loadLeaves();
+
+  // Real-time-ish updates: poll for changes every 5 seconds
+  setInterval(async () => {
+    if (!currentUser?.id) return;
+    await loadLeaves();
+  }, 5000);
+
+  document.getElementById('leaveForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const start_date = document.getElementById('fromDate').value;
+    const end_date = document.getElementById('toDate').value;
+    const reason = document.getElementById('reason').value.trim();
+
+    if(!start_date || !end_date || !reason){
+      alert('Please fill all fields');
+      return;
+    }
+
+    try {
+      const result = await apiPost("/leave/apply", { start_date, end_date, reason });
+      alert(result.message || "Leave applied successfully");
+      document.getElementById('leaveForm').reset();
+      await loadLeaves();
+    } catch(err){
+      alert(err.message || "Error applying for leave");
+    }
+  });
+</script>
+
+</body>
+</html>

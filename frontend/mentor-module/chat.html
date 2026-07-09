@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Messages | Mentor Management System</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="chat.css">
+</head>
+<body>
+
+<div id="notif-bar">🔔 Notifications are blocked — click here to try again.</div>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <h1>💬 Messages</h1>
+    <a href="dashboard.html">← Dashboard</a>
+  </div>
+</header>
+
+<div class="chat-layout">
+
+  <!-- Contacts Sidebar -->
+  <aside class="sidebar">
+    <h3>My Contacts</h3>
+    <div class="student-list" id="studentList">
+      <div style="padding:16px;color:#6b7280;font-size:.85rem;">Loading...</div>
+    </div>
+  </aside>
+
+  <!-- Chat Panel -->
+  <section class="chat-panel" id="chatPanel">
+    <div class="chat-header" id="chatHeader">
+      <div>Select a contact to start chatting</div>
+      <div class="sub" id="chatSub"></div>
+    </div>
+    <div class="chat-msgs" id="chatMsgs">
+      <div class="empty-chat"><div class="icon">👈</div><p>Choose a contact from the left</p></div>
+    </div>
+    <div class="input-bar">
+      <form id="chatForm">
+        <input id="msgInput" type="text" placeholder="Type a message…" autocomplete="off" disabled />
+        <button class="send-btn" type="submit" aria-label="Send" disabled>
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+        </button>
+      </form>
+    </div>
+  </section>
+
+</div>
+
+<footer class="footer">© 2026 Mentor Management System</footer>
+
+<script type="module">
+import { apiGet, apiPost, getApiBase } from '../js/api.js';
+
+// ── Auth ──────────────────────────────────────────────────────────────
+let me = null;
+try {
+  me = await apiGet('/auth/me');
+  if (me.role !== 'mentor') throw new Error('not mentor');
+} catch(e) {
+  if (e?.status === 401) {
+    window.location.href = '../login.html';
+  } else {
+    console.error('Auth check failed:', e);
+  }
+  throw e;
+}
+
+// ── Push Notification setup ───────────────────────────────────────────
+const notifBar = document.getElementById('notif-bar');
+async function requestNotif() {
+  if (!('Notification' in window)) return;
+  if (Notification.permission === 'default') {
+    const p = await Notification.requestPermission();
+    if (p !== 'granted') { notifBar.style.display = 'block'; notifBar.onclick = () => notifBar.style.display = 'none'; }
+  } else if (Notification.permission === 'denied') {
+    notifBar.style.display = 'block';
+  }
+}
+function pushNotif(title, body) {
+  if (Notification.permission !== 'granted') return;
+  if (document.visibilityState === 'visible' && activeContactUserId && body) return;
+  const n = new Notification(title, { body: body.slice(0, 80), tag: 'mms-mentor-chat' });
+  n.onclick = () => { window.focus(); n.close(); };
+  setTimeout(() => n.close(), 6000);
+}
+await requestNotif();
+
+// ── Helpers ───────────────────────────────────────────────────────────
+function escH(s=''){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
+function timeFmt(ts){ return new Date(ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}); }
+function dateFmt(ts){ return new Date(ts).toLocaleDateString([],{month:'short',day:'numeric'}); }
+
+// ── State ─────────────────────────────────────────────────────────────
+let contacts = [];
+let activeContactUserId = null;
+let activeContactName = '';
+let prevMsgCount = 0;
+let pollTimer = null;
+
+// ── Load contacts ─────────────────────────────────────────────────────
+const studentList = document.getElementById('studentList');
+async function loadContacts() {
+  try {
+    const [students, parents] = await Promise.all([
+      apiGet('/mentor/my-students'),
+      apiGet('/mentor/my-parents')
+    ]);
+    
+    contacts = [
+      ...students.map(s => ({...s, displayType: 'Student'})),
+      ...parents.map(p => ({...p, displayType: 'Parent'}))
+    ];
+    
+    if (!contacts.length) {
+      studentList.innerHTML = '<div style="padding:16px;color:#6b7280;font-size:.85rem;">No contacts assigned yet.</div>';
+      return;
+    }
+    
+    studentList.innerHTML = contacts.map(c => `
+      <div class="student-item" data-user-id="${c.user_id}" data-name="${escH(c.name)}" data-roll="${escH(c.roll||c.student_roll||'')}">
+        <div class="avatar">${(c.name||'?')[0].toUpperCase()}</div>
+        <div class="info">
+          <div class="name">${escH(c.name)} <span style="font-size:0.7rem; background:#eef2ff; color:#1e3c72; padding:2px 8px; border-radius:10px; margin-left:4px; font-weight:600;">${c.displayType}</span></div>
+          <div class="roll">${escH(c.displayType === 'Parent' ? 'Child: ' + (c.student_name||'') : (c.roll||c.roll_no||''))}</div>
+        </div>
+        <span class="unread-dot" id="dot_${c.user_id}"></span>
+      </div>`).join('');
+
+    studentList.querySelectorAll('.student-item').forEach(el => {
+      el.addEventListener('click', () => selectContact(
+        Number(el.dataset.userId),
+        el.dataset.name,
+        el.dataset.roll
+      ));
+    });
+  } catch(e) {
+    studentList.innerHTML = '<div style="padding:16px;color:#dc2626;font-size:.85rem;">Failed to load contacts.</div>';
+  }
+}
+
+// ── Select contact ────────────────────────────────────────────────────
+const chatMsgs = document.getElementById('chatMsgs');
+const chatHeader = document.getElementById('chatHeader');
+const chatSub = document.getElementById('chatSub');
+const msgInput = document.getElementById('msgInput');
+const sendBtn = document.querySelector('.send-btn');
+
+function selectContact(userId, name, roll) {
+  activeContactUserId = userId;
+  activeContactName = name;
+  prevMsgCount = 0;
+
+  // UI state
+  studentList.querySelectorAll('.student-item').forEach(el => el.classList.remove('active'));
+  const activeEl = studentList.querySelector(`[data-user-id="${userId}"]`);
+  if (activeEl) { activeEl.classList.add('active'); const dot = activeEl.querySelector('.unread-dot'); if (dot) dot.style.display='none'; }
+
+  chatHeader.firstElementChild.textContent = '💬 ' + name;
+  chatSub.textContent = roll ? 'Roll: ' + roll : '';
+  msgInput.disabled = false;
+  sendBtn.disabled = false;
+  msgInput.focus();
+
+  // Clear and load
+  chatMsgs.innerHTML = '<div class="empty-chat"><div class="icon">💬</div><p>Loading...</p></div>';
+  clearInterval(pollTimer);
+  loadConversation();
+  pollTimer = setInterval(() => loadConversation(true), 5000);
+}
+
+// ── Load conversation ─────────────────────────────────────────────────
+async function loadConversation(silent = false) {
+  if (!activeContactUserId) return;
+  try {
+    const msgs = await apiGet(`/chat/history/${activeContactUserId}`);
+    if (msgs.length !== prevMsgCount) {
+      if (prevMsgCount > 0 && msgs.length > prevMsgCount) {
+        const latest = msgs[msgs.length - 1];
+        if (latest.sender_id !== me.id) {
+          pushNotif(`New message from ${activeContactName}`, latest.content);
+        }
+      }
+      prevMsgCount = msgs.length;
+      renderMessages(msgs);
+    }
+  } catch(e) {
+    if (!silent) chatMsgs.innerHTML = '<div class="empty-chat"><div class="icon">⚠️</div><p>Error loading messages</p></div>';
+  }
+}
+
+function renderMessages(msgs) {
+  if (!msgs.length) {
+    chatMsgs.innerHTML = '<div class="empty-chat"><div class="icon">💬</div><p>No messages yet. Break the ice!</p></div>';
+    return;
+  }
+  let html = '', lastDate = '';
+  const atBottom = chatMsgs.scrollHeight - chatMsgs.scrollTop < chatMsgs.clientHeight + 60;
+  msgs.forEach(m => {
+    const mine = m.sender_id === me.id;
+    const d = dateFmt(m.timestamp);
+    if (d !== lastDate) {
+      html += `<div class="date-sep">${d}</div>`;
+      lastDate = d;
+    }
+    const initials = mine ? 'Me' : (activeContactName||'S')[0].toUpperCase();
+    html += `
+    <div class="msg-row ${mine ? 'mine' : 'theirs'}">
+      <div class="bubble-av ${mine ? 'mentor-av' : 'student-av'}">${initials}</div>
+      <div class="bubble">
+        <div>${escH(m.content)}</div>
+        <div class="time">${timeFmt(m.timestamp)}</div>
+      </div>
+    </div>`;
+  });
+  chatMsgs.innerHTML = html;
+  if (atBottom || prevMsgCount === 0) chatMsgs.scrollTop = chatMsgs.scrollHeight;
+}
+
+// ── Send ──────────────────────────────────────────────────────────────
+document.getElementById('chatForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const content = msgInput.value.trim();
+  if (!content || !activeContactUserId) return;
+  msgInput.value = '';
+  try {
+    await apiPost('/chat/send', { receiver_id: activeContactUserId, content });
+    await loadConversation(true);
+  } catch(err) {
+    alert(err.message || 'Failed to send');
+    msgInput.value = content;
+  }
+});
+
+// ── Background unread polling ─────────────────────────────────────────
+let knownTotals = {};
+async function pollAllUnread() {
+  try {
+    const { unread } = await fetch(
+      `${getApiBase()}/chat/unread-count`,
+      { credentials: 'include' }
+    ).then(r => r.json());
+    const prev = knownTotals['_total'] || 0;
+    if (unread > prev && !document.visibilityState !== 'visible') {
+      pushNotif('New message', 'You have unread messages');
+    }
+    knownTotals['_total'] = unread;
+  } catch(e) {}
+}
+setInterval(pollAllUnread, 15000);
+
+await loadContacts();
+</script>
+
+</body>
+</html>
